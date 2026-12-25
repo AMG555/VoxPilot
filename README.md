@@ -10,7 +10,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB.svg)](backend/pyproject.toml)
 [![React 19 + PWA](https://img.shields.io/badge/frontend-React%2019%20PWA-38bdf8.svg)](frontend/package.json)
 [![Speech Cost: $0/min](https://img.shields.io/badge/local%20speech-%240.00%2Fmin-34d399.svg)](#hardware-tiers)
-[![CI](https://img.shields.io/badge/CI-pytest%20%7C%20ruff%20%7C%20mypy%20%7C%20vitest-success.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/AMG555/VoxPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/AMG555/VoxPilot/actions/workflows/ci.yml)
 
 ![VoxPilot Banner](docs/social-preview.png)
 
