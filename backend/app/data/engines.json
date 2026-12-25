@@ -1,0 +1,379 @@
+{
+  "version": 1,
+  "engines": [
+    {
+      "id": "piper",
+      "display_name": "Piper",
+      "kind": "local",
+      "supports_cloning": false,
+      "cross_lingual": false,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["en-US", "ml-IN"],
+      "min_tier": "tier_1_minimal",
+      "min_vram_mb": 0,
+      "python_extra": "speech",
+      "python_module": "piper",
+      "license": "MIT (voices); piper-tts runtime GPL-3.0-or-later",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "piper-ml-arjun-medium",
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/ml/ml_IN/arjun/medium/ml_IN-arjun-medium.onnx",
+          "sha256": "c8757f68de367318b550f9aaf792fda42c38fb818e6969ca6698d7e6fe6f783e",
+          "size_mb": 61,
+          "dest": "ml_IN-arjun-medium.onnx",
+          "gated": false
+        },
+        {
+          "id": "piper-ml-arjun-config",
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/ml/ml_IN/arjun/medium/ml_IN-arjun-medium.onnx.json",
+          "sha256": "c75f0ad795462f6ac30a4461b46e0dce355794a329b19735ea57f270ef556a4b",
+          "size_mb": 1,
+          "dest": "ml_IN-arjun-medium.onnx.json",
+          "gated": false
+        },
+        {
+          "id": "piper-en-lessac-medium",
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx",
+          "sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
+          "size_mb": 61,
+          "dest": "en_US-lessac-medium.onnx",
+          "gated": false
+        },
+        {
+          "id": "piper-en-lessac-config",
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json",
+          "sha256": "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0",
+          "size_mb": 1,
+          "dest": "en_US-lessac-medium.onnx.json",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "CPU preset fallback; includes Malayalam ml_IN-arjun-medium. No voice cloning."
+    },
+    {
+      "id": "kokoro",
+      "display_name": "Kokoro 82M",
+      "kind": "local",
+      "supports_cloning": false,
+      "cross_lingual": false,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["en-US", "en-GB", "es", "fr", "hi", "it", "ja", "pt-BR", "zh-CN"],
+      "min_tier": "tier_2_standard",
+      "min_vram_mb": 0,
+      "python_extra": "speech",
+      "python_module": "kokoro_onnx",
+      "license": "Apache-2.0",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "kokoro-model",
+          "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model.onnx",
+          "sha256": "8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb",
+          "size_mb": 310,
+          "dest": "kokoro-v1.0.onnx",
+          "gated": false
+        },
+        {
+          "id": "kokoro-voices",
+          "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
+          "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+          "size_mb": 27,
+          "dest": "voices-v1.0.bin",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "Lightweight preset engine for 9 locales."
+    },
+    {
+      "id": "pocket-tts",
+      "display_name": "Pocket TTS",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": false,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["en-US", "fr-FR", "de-DE", "pt-BR", "it-IT", "es-ES"],
+      "min_tier": "tier_2_standard",
+      "min_vram_mb": 0,
+      "python_extra": "cloning",
+      "python_module": "pocket_tts",
+      "license": "CC-BY-4.0 (weights); package license varies",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "pocket-tts-clone-weights",
+          "url": "https://huggingface.co/kyutai/pocket-tts/resolve/main/tts_b6369a24.safetensors",
+          "sha256": "a4246e239af0f35a1c495b6d180961a6f10b379dc24dd537f64c695c08e4e216",
+          "size_mb": 225,
+          "dest": "tts_b6369a24.safetensors",
+          "gated": true
+        }
+      ],
+      "manual_install_reason": "Voice cloning weights are gated on Hugging Face. Accept the model terms and authenticate with `huggingface-cli login`; non-gated weights are preset-only.",
+      "notes": "100M CPU-first engine for 6 European languages; ~6x realtime on CPU."
+    },
+    {
+      "id": "chatterbox-nano",
+      "display_name": "Chatterbox Nano",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": false,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["en-US", "en-GB"],
+      "min_tier": "tier_2_standard",
+      "min_vram_mb": 0,
+      "python_extra": "cloning",
+      "python_module": "chatterbox",
+      "license": "MIT",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "chatterbox-nano-t3",
+          "url": "https://huggingface.co/ResembleAI/chatterbox-nano/resolve/main/t3_nano_v1.safetensors",
+          "sha256": "72b110185087d945dbdf54dee4e333848e1811bdd5fd6cb16ceb8da50006f0c9",
+          "size_mb": 830,
+          "dest": "t3_nano_v1.safetensors",
+          "gated": false
+        },
+        {
+          "id": "chatterbox-nano-s3gen",
+          "url": "https://huggingface.co/ResembleAI/chatterbox-nano/resolve/main/s3gen_meanflow.safetensors",
+          "sha256": "d65cb687a2ed581ee6cc297e919ffefa63386944f42364ae13b78a594945514f",
+          "size_mb": 1016,
+          "dest": "s3gen_meanflow.safetensors",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "110M English-only CPU cloning engine, ~3x realtime on 8 CPU cores."
+    },
+    {
+      "id": "chatterbox-turbo",
+      "display_name": "Chatterbox Turbo",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": false,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["en-US", "en-GB"],
+      "min_tier": "tier_3_pro",
+      "min_vram_mb": 4096,
+      "python_extra": "cloning",
+      "python_module": "chatterbox",
+      "license": "MIT",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "chatterbox-turbo-t3",
+          "url": "https://huggingface.co/ResembleAI/chatterbox-turbo/resolve/main/t3_turbo_v1.safetensors",
+          "sha256": "fcf1f8c1d651bb7e3acd69ee5be269b4ac10c02980b7708213d598bc9f7cdf87",
+          "size_mb": 1827,
+          "dest": "t3_turbo_v1.safetensors",
+          "gated": false
+        },
+        {
+          "id": "chatterbox-turbo-s3gen",
+          "url": "https://huggingface.co/ResembleAI/chatterbox-turbo/resolve/main/s3gen_meanflow.safetensors",
+          "sha256": "d65cb687a2ed581ee6cc297e919ffefa63386944f42364ae13b78a594945514f",
+          "size_mb": 1016,
+          "dest": "s3gen_meanflow.safetensors",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "350M English low-latency cloning engine for voice agents."
+    },
+    {
+      "id": "chatterbox-multilingual",
+      "display_name": "Chatterbox Multilingual",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": true,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["ar-SA", "da-DK", "de-DE", "el-GR", "en-US", "es-ES", "fi-FI", "fr-FR", "he-IL", "hi-IN", "it-IT", "ja-JP", "ko-KR", "ms-MY", "nl-NL", "no-NO", "pl-PL", "pt-BR", "ru-RU", "sv-SE", "sw-KE", "tr-TR", "zh-CN"],
+      "min_tier": "tier_3_pro",
+      "min_vram_mb": 4096,
+      "python_extra": "cloning",
+      "python_module": "chatterbox",
+      "license": "MIT",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "chatterbox-mtl-t3",
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/main/t3_mtl23ls_v3.safetensors",
+          "sha256": "5abca8321ede76f8e61f1cc0d19aea6c946b28871017ce8726f8a69203f05953",
+          "size_mb": 2045,
+          "dest": "t3_mtl23ls_v3.safetensors",
+          "gated": false
+        },
+        {
+          "id": "chatterbox-mtl-s3gen",
+          "url": "https://huggingface.co/ResembleAI/chatterbox/resolve/main/s3gen.safetensors",
+          "sha256": "2b78103c654207393955e4900aac14a12de8ef25f4b09424f1ef91941f161d4e",
+          "size_mb": 1008,
+          "dest": "s3gen.safetensors",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "23 languages including Hindi/Arabic/Malay (no Malayalam). Upstream archived Aug 2026; maintenance warning.",
+      "maintenance_warning": "Upstream is archived (Aug 2026) and no longer maintained."
+    },
+    {
+      "id": "qwen3-tts",
+      "display_name": "Qwen3-TTS 0.6B Base",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": true,
+      "supports_streaming": true,
+      "requires_network": false,
+      "languages": ["zh-CN", "en-US", "ja-JP", "ko-KR", "de-DE", "fr-FR", "ru-RU", "pt-BR", "es-ES", "it-IT"],
+      "min_tier": "tier_3_pro",
+      "min_vram_mb": 4096,
+      "python_extra": "cloning",
+      "python_module": "qwen_tts",
+      "license": "Apache-2.0",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "qwen3-tts-0.6b",
+          "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base/resolve/main/model.safetensors",
+          "sha256": "180b3b10eb1c9f1b4db7806d5475bae3071c0243c299d49926bab1da3b6946f6",
+          "size_mb": 1745,
+          "dest": "model.safetensors",
+          "gated": false
+        },
+        {
+          "id": "qwen3-tts-0.6b-tokenizer",
+          "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base/resolve/main/speech_tokenizer/model.safetensors",
+          "sha256": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",
+          "size_mb": 651,
+          "dest": "speech_tokenizer/model.safetensors",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "Best permissive local clone engine for its 10 languages only (never Malayalam/Hindi/Arabic). 1.7B Base optional Tier 4 checkpoint for higher quality; ~97 ms streaming."
+    },
+    {
+      "id": "indicf5",
+      "display_name": "IndicF5",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": true,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["as-IN", "bn-IN", "gu-IN", "hi-IN", "kn-IN", "ml-IN", "mr-IN", "or-IN", "pa-IN", "ta-IN", "te-IN"],
+      "min_tier": "tier_3_pro",
+      "min_vram_mb": 4096,
+      "python_extra": "cloning",
+      "python_module": "transformers",
+      "license": "MIT (model card); F5-TTS derivative provenance should be reviewed for commercial use",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "indicf5-model",
+          "url": "https://huggingface.co/ai4bharat/IndicF5/resolve/main/model.safetensors",
+          "sha256": "ba7f3671180fb7784e24bd1dafc96e729a38ce02e7f6d3877cdef32525a1865c",
+          "size_mb": 1338,
+          "dest": "model.safetensors",
+          "gated": true
+        }
+      ],
+      "manual_install_reason": "Weights are gated on Hugging Face (accept ai4bharat/IndicF5 terms and authenticate). GPU strongly recommended; CPU synthesis is slow.",
+      "notes": "351M zero-shot cloning for 11 Indian languages including Malayalam and Hindi."
+    },
+    {
+      "id": "omnivoice",
+      "display_name": "OmniVoice",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": true,
+      "supports_streaming": false,
+      "requires_network": false,
+      "languages": ["*"],
+      "min_tier": "tier_4_enterprise",
+      "min_vram_mb": 4096,
+      "python_extra": "cloning",
+      "python_module": "omnivoice",
+      "license": "Apache-2.0 (code); CC-BY-NC (weights, non-commercial)",
+      "restricted": true,
+      "requires_ack": true,
+      "weights": [
+        {
+          "id": "omnivoice-model",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/model.safetensors",
+          "sha256": "730839316de585f4c8298ec0e1712efc10fb19c6fa4e36eb741cb8d51ebcf6aa",
+          "size_mb": 2337,
+          "dest": "model.safetensors",
+          "gated": false
+        },
+        {
+          "id": "omnivoice-audio-tokenizer",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/audio_tokenizer/model.safetensors",
+          "sha256": "fe7c5e8785e0a05833e1bfc3e002ec7f55af21e306b2e7154a448c1f54ccfb0d",
+          "size_mb": 768,
+          "dest": "audio_tokenizer/model.safetensors",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "Broadest multilingual cloning (600+ languages, wildcard language support). Weights are CC-BY-NC restricted; explicit acknowledgment required. Opt-in only, never bundled."
+    },
+    {
+      "id": "edge-tts",
+      "display_name": "Edge TTS (Remote Presets)",
+      "kind": "remote",
+      "supports_cloning": false,
+      "cross_lingual": false,
+      "supports_streaming": true,
+      "requires_network": true,
+      "languages": ["en-US", "en-GB", "en-IN", "ml-IN", "hi-IN", "ta-IN", "te-IN", "kn-IN", "bn-IN", "mr-IN", "gu-IN", "ur-IN", "de-DE", "fr-FR", "es-ES", "ja-JP", "zh-CN", "zh-HK", "ko-KR", "pt-BR", "ar-EG"],
+      "min_tier": "tier_1_minimal",
+      "min_vram_mb": 0,
+      "python_extra": "edge",
+      "python_module": "edge_tts",
+      "license": "LGPL-3.0-only AND MIT (client); remote voice service terms apply",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [],
+      "manual_install_reason": null,
+      "notes": "Optional remote neural presets across 142 locales (312 bundled voices incl. Malayalam). Text leaves the host; disabled by default with explicit consent. Never used for voice cloning."
+    },
+    {
+      "id": "openai-compatible-tts",
+      "display_name": "OpenAI-Compatible TTS (Remote)",
+      "kind": "remote",
+      "supports_cloning": false,
+      "cross_lingual": false,
+      "supports_streaming": false,
+      "requires_network": true,
+      "languages": ["*"],
+      "min_tier": "tier_1_minimal",
+      "min_vram_mb": 0,
+      "python_extra": null,
+      "python_module": null,
+      "license": "Configured remote provider terms",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [],
+      "manual_install_reason": null,
+      "notes": "Optional remote preset/fallback endpoint configured in Speech settings. API key stays server-side. Never used for voice cloning."
+    }
+  ]
+}

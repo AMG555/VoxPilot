@@ -198,7 +198,10 @@ def _windows_simd() -> dict[str, bool]:
         flags["neon"] = True
         return flags
     try:
-        kernel32 = ctypes.windll.kernel32
+        windll = getattr(ctypes, "windll", None)
+        if windll is None:
+            return flags
+        kernel32 = windll.kernel32
         # PF_AVX_INSTRUCTIONS_AVAILABLE = 39, PF_AVX2 = 40, PF_AVX512F = 41.
         flags["avx"] = bool(kernel32.IsProcessorFeaturePresent(39))
         flags["avx2"] = bool(kernel32.IsProcessorFeaturePresent(40))

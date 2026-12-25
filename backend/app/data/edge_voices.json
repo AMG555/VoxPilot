@@ -1,0 +1,2501 @@
+{
+  "version": 1,
+  "voices": [
+    {
+      "short_name": "af-ZA-AdriNeural",
+      "name": "Adri (Neural)",
+      "locale": "af-ZA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Afrikaans (South Africa)"
+    },
+    {
+      "short_name": "af-ZA-WillemNeural",
+      "name": "Willem (Neural)",
+      "locale": "af-ZA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Afrikaans (South Africa)"
+    },
+    {
+      "short_name": "sq-AL-AnilaNeural",
+      "name": "Anila (Neural)",
+      "locale": "sq-AL",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Albanian (Albania)"
+    },
+    {
+      "short_name": "sq-AL-IlirNeural",
+      "name": "Ilir (Neural)",
+      "locale": "sq-AL",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Albanian (Albania)"
+    },
+    {
+      "short_name": "am-ET-AmehaNeural",
+      "name": "Ameha (Neural)",
+      "locale": "am-ET",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Amharic (Ethiopia)"
+    },
+    {
+      "short_name": "am-ET-MekdesNeural",
+      "name": "Mekdes (Neural)",
+      "locale": "am-ET",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Amharic (Ethiopia)"
+    },
+    {
+      "short_name": "ar-DZ-AminaNeural",
+      "name": "Amina (Neural)",
+      "locale": "ar-DZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Algeria)"
+    },
+    {
+      "short_name": "ar-DZ-IsmaelNeural",
+      "name": "Ismael (Neural)",
+      "locale": "ar-DZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Algeria)"
+    },
+    {
+      "short_name": "ar-BH-AliNeural",
+      "name": "Ali (Neural)",
+      "locale": "ar-BH",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Bahrain)"
+    },
+    {
+      "short_name": "ar-BH-LailaNeural",
+      "name": "Laila (Neural)",
+      "locale": "ar-BH",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Bahrain)"
+    },
+    {
+      "short_name": "ar-EG-SalmaNeural",
+      "name": "Salma (Arabic - العربية)",
+      "locale": "ar-EG",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Clear Arabic female neural voice"
+    },
+    {
+      "short_name": "ar-EG-ShakirNeural",
+      "name": "Shakir (Neural)",
+      "locale": "ar-EG",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Egypt)"
+    },
+    {
+      "short_name": "ar-IQ-BasselNeural",
+      "name": "Bassel (Neural)",
+      "locale": "ar-IQ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Iraq)"
+    },
+    {
+      "short_name": "ar-IQ-RanaNeural",
+      "name": "Rana (Neural)",
+      "locale": "ar-IQ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Iraq)"
+    },
+    {
+      "short_name": "ar-JO-SanaNeural",
+      "name": "Sana (Neural)",
+      "locale": "ar-JO",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Jordan)"
+    },
+    {
+      "short_name": "ar-JO-TaimNeural",
+      "name": "Taim (Neural)",
+      "locale": "ar-JO",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Jordan)"
+    },
+    {
+      "short_name": "ar-KW-FahedNeural",
+      "name": "Fahed (Neural)",
+      "locale": "ar-KW",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Kuwait)"
+    },
+    {
+      "short_name": "ar-KW-NouraNeural",
+      "name": "Noura (Neural)",
+      "locale": "ar-KW",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Kuwait)"
+    },
+    {
+      "short_name": "ar-LB-LaylaNeural",
+      "name": "Layla (Neural)",
+      "locale": "ar-LB",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Lebanon)"
+    },
+    {
+      "short_name": "ar-LB-RamiNeural",
+      "name": "Rami (Neural)",
+      "locale": "ar-LB",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Lebanon)"
+    },
+    {
+      "short_name": "ar-LY-ImanNeural",
+      "name": "Iman (Neural)",
+      "locale": "ar-LY",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Libya)"
+    },
+    {
+      "short_name": "ar-LY-OmarNeural",
+      "name": "Omar (Neural)",
+      "locale": "ar-LY",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Libya)"
+    },
+    {
+      "short_name": "ar-MA-JamalNeural",
+      "name": "Jamal (Neural)",
+      "locale": "ar-MA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Morocco)"
+    },
+    {
+      "short_name": "ar-MA-MounaNeural",
+      "name": "Mouna (Neural)",
+      "locale": "ar-MA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Morocco)"
+    },
+    {
+      "short_name": "ar-OM-AbdullahNeural",
+      "name": "Abdullah (Neural)",
+      "locale": "ar-OM",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Oman)"
+    },
+    {
+      "short_name": "ar-OM-AyshaNeural",
+      "name": "Aysha (Neural)",
+      "locale": "ar-OM",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Oman)"
+    },
+    {
+      "short_name": "ar-QA-AmalNeural",
+      "name": "Amal (Neural)",
+      "locale": "ar-QA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Qatar)"
+    },
+    {
+      "short_name": "ar-QA-MoazNeural",
+      "name": "Moaz (Neural)",
+      "locale": "ar-QA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Qatar)"
+    },
+    {
+      "short_name": "ar-SA-HamedNeural",
+      "name": "Hamed (Neural)",
+      "locale": "ar-SA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Saudi Arabia)"
+    },
+    {
+      "short_name": "ar-SA-ZariyahNeural",
+      "name": "Zariyah (Neural)",
+      "locale": "ar-SA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Saudi Arabia)"
+    },
+    {
+      "short_name": "ar-SY-AmanyNeural",
+      "name": "Amany (Neural)",
+      "locale": "ar-SY",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Syria)"
+    },
+    {
+      "short_name": "ar-SY-LaithNeural",
+      "name": "Laith (Neural)",
+      "locale": "ar-SY",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Syria)"
+    },
+    {
+      "short_name": "ar-TN-HediNeural",
+      "name": "Hedi (Neural)",
+      "locale": "ar-TN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Tunisia)"
+    },
+    {
+      "short_name": "ar-TN-ReemNeural",
+      "name": "Reem (Neural)",
+      "locale": "ar-TN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Tunisia)"
+    },
+    {
+      "short_name": "ar-AE-FatimaNeural",
+      "name": "Fatima (Neural)",
+      "locale": "ar-AE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (United Arab Emirates)"
+    },
+    {
+      "short_name": "ar-AE-HamdanNeural",
+      "name": "Hamdan (Neural)",
+      "locale": "ar-AE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (United Arab Emirates)"
+    },
+    {
+      "short_name": "ar-YE-MaryamNeural",
+      "name": "Maryam (Neural)",
+      "locale": "ar-YE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Arabic (Yemen)"
+    },
+    {
+      "short_name": "ar-YE-SalehNeural",
+      "name": "Saleh (Neural)",
+      "locale": "ar-YE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Arabic (Yemen)"
+    },
+    {
+      "short_name": "az-AZ-BabekNeural",
+      "name": "Babek (Neural)",
+      "locale": "az-AZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Azerbaijani (Latin, Azerbaijan)"
+    },
+    {
+      "short_name": "az-AZ-BanuNeural",
+      "name": "Banu (Neural)",
+      "locale": "az-AZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Azerbaijani (Latin, Azerbaijan)"
+    },
+    {
+      "short_name": "bn-BD-NabanitaNeural",
+      "name": "Nabanita (Neural)",
+      "locale": "bn-BD",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Bangla (Bangladesh)"
+    },
+    {
+      "short_name": "bn-BD-PradeepNeural",
+      "name": "Pradeep (Neural)",
+      "locale": "bn-BD",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Bangla (Bangladesh)"
+    },
+    {
+      "short_name": "bn-IN-BashkarNeural",
+      "name": "Bashkar (Neural - বাংলা)",
+      "locale": "bn-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Articulate Bengali male voice"
+    },
+    {
+      "short_name": "bn-IN-TanishaaNeural",
+      "name": "Tanishaa (Neural - বাংলা)",
+      "locale": "bn-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Sweet, expressive Bengali female voice"
+    },
+    {
+      "short_name": "bs-BA-VesnaNeural",
+      "name": "Vesna (Neural)",
+      "locale": "bs-BA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Bosnian (Bosnia and Herzegovina)"
+    },
+    {
+      "short_name": "bs-BA-GoranNeural",
+      "name": "Goran (Neural)",
+      "locale": "bs-BA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Bosnian (Bosnia and Herzegovina)"
+    },
+    {
+      "short_name": "bg-BG-BorislavNeural",
+      "name": "Borislav (Neural)",
+      "locale": "bg-BG",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Bulgarian (Bulgaria)"
+    },
+    {
+      "short_name": "bg-BG-KalinaNeural",
+      "name": "Kalina (Neural)",
+      "locale": "bg-BG",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Bulgarian (Bulgaria)"
+    },
+    {
+      "short_name": "my-MM-NilarNeural",
+      "name": "Nilar (Neural)",
+      "locale": "my-MM",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Burmese (Myanmar)"
+    },
+    {
+      "short_name": "my-MM-ThihaNeural",
+      "name": "Thiha (Neural)",
+      "locale": "my-MM",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Burmese (Myanmar)"
+    },
+    {
+      "short_name": "ca-ES-EnricNeural",
+      "name": "Enric (Neural)",
+      "locale": "ca-ES",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Catalan"
+    },
+    {
+      "short_name": "ca-ES-JoanaNeural",
+      "name": "Joana (Neural)",
+      "locale": "ca-ES",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Catalan"
+    },
+    {
+      "short_name": "zh-HK-HiuGaaiNeural",
+      "name": "HiuGaai (Cantonese HK - 粵語)",
+      "locale": "zh-HK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Native Hong Kong Cantonese female neural voice"
+    },
+    {
+      "short_name": "zh-HK-HiuMaanNeural",
+      "name": "HiuMaan (Neural)",
+      "locale": "zh-HK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Chinese (Cantonese, Traditional)"
+    },
+    {
+      "short_name": "zh-HK-WanLungNeural",
+      "name": "WanLung (Cantonese HK - 粵語)",
+      "locale": "zh-HK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Native Hong Kong Cantonese male neural voice"
+    },
+    {
+      "short_name": "zh-CN-XiaoxiaoNeural",
+      "name": "Xiaoxiao (Neural)",
+      "locale": "zh-CN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Warm, natural Mandarin Chinese female voice"
+    },
+    {
+      "short_name": "zh-CN-XiaoyiNeural",
+      "name": "Xiaoyi (Neural)",
+      "locale": "zh-CN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Chinese (Mandarin, Simplified)"
+    },
+    {
+      "short_name": "zh-CN-YunjianNeural",
+      "name": "Yunjian (Neural)",
+      "locale": "zh-CN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Chinese (Mandarin, Simplified)"
+    },
+    {
+      "short_name": "zh-CN-YunxiNeural",
+      "name": "Yunxi (Neural)",
+      "locale": "zh-CN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Chinese (Mandarin, Simplified)"
+    },
+    {
+      "short_name": "zh-CN-YunxiaNeural",
+      "name": "Yunxia (Neural)",
+      "locale": "zh-CN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Chinese (Mandarin, Simplified)"
+    },
+    {
+      "short_name": "zh-CN-YunyangNeural",
+      "name": "Yunyang (Neural)",
+      "locale": "zh-CN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Chinese (Mandarin, Simplified)"
+    },
+    {
+      "short_name": "zh-CN-liaoning-XiaobeiNeural",
+      "name": "liaoning-Xiaobei (Neural)",
+      "locale": "zh-CN-liaoning",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Chinese (Northeastern Mandarin, Simplified)"
+    },
+    {
+      "short_name": "zh-TW-HsiaoChenNeural",
+      "name": "HsiaoChen (Neural)",
+      "locale": "zh-TW",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Chinese (Taiwanese Mandarin, Traditional)"
+    },
+    {
+      "short_name": "zh-TW-YunJheNeural",
+      "name": "YunJhe (Neural)",
+      "locale": "zh-TW",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Chinese (Taiwanese Mandarin, Traditional)"
+    },
+    {
+      "short_name": "zh-TW-HsiaoYuNeural",
+      "name": "HsiaoYu (Neural)",
+      "locale": "zh-TW",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Chinese (Taiwanese Mandarin, Traditional)"
+    },
+    {
+      "short_name": "zh-CN-shaanxi-XiaoniNeural",
+      "name": "shaanxi-Xiaoni (Neural)",
+      "locale": "zh-CN-shaanxi",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Chinese (Zhongyuan Mandarin Shaanxi, Simplified)"
+    },
+    {
+      "short_name": "hr-HR-GabrijelaNeural",
+      "name": "Gabrijela (Neural)",
+      "locale": "hr-HR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Croatian (Croatia)"
+    },
+    {
+      "short_name": "hr-HR-SreckoNeural",
+      "name": "Srecko (Neural)",
+      "locale": "hr-HR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Croatian (Croatia)"
+    },
+    {
+      "short_name": "cs-CZ-AntoninNeural",
+      "name": "Antonin (Neural)",
+      "locale": "cs-CZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Czech (Czechia)"
+    },
+    {
+      "short_name": "cs-CZ-VlastaNeural",
+      "name": "Vlasta (Neural)",
+      "locale": "cs-CZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Czech (Czechia)"
+    },
+    {
+      "short_name": "da-DK-ChristelNeural",
+      "name": "Christel (Neural)",
+      "locale": "da-DK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Danish (Denmark)"
+    },
+    {
+      "short_name": "da-DK-JeppeNeural",
+      "name": "Jeppe (Neural)",
+      "locale": "da-DK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Danish (Denmark)"
+    },
+    {
+      "short_name": "nl-BE-ArnaudNeural",
+      "name": "Arnaud (Neural)",
+      "locale": "nl-BE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Dutch (Belgium)"
+    },
+    {
+      "short_name": "nl-BE-DenaNeural",
+      "name": "Dena (Neural)",
+      "locale": "nl-BE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Dutch (Belgium)"
+    },
+    {
+      "short_name": "nl-NL-ColetteNeural",
+      "name": "Colette (Neural)",
+      "locale": "nl-NL",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Dutch (Netherlands)"
+    },
+    {
+      "short_name": "nl-NL-FennaNeural",
+      "name": "Fenna (Neural)",
+      "locale": "nl-NL",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Dutch (Netherlands)"
+    },
+    {
+      "short_name": "nl-NL-MaartenNeural",
+      "name": "Maarten (Neural)",
+      "locale": "nl-NL",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Dutch (Netherlands)"
+    },
+    {
+      "short_name": "en-AU-WilliamMultilingualNeural",
+      "name": "WilliamMultilingual (Neural)",
+      "locale": "en-AU",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Australia)"
+    },
+    {
+      "short_name": "en-AU-NatashaNeural",
+      "name": "Natasha (Neural)",
+      "locale": "en-AU",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Australia)"
+    },
+    {
+      "short_name": "en-CA-ClaraNeural",
+      "name": "Clara (Neural)",
+      "locale": "en-CA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Canada)"
+    },
+    {
+      "short_name": "en-CA-LiamNeural",
+      "name": "Liam (Neural)",
+      "locale": "en-CA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Canada)"
+    },
+    {
+      "short_name": "en-HK-YanNeural",
+      "name": "Yan (Neural)",
+      "locale": "en-HK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Hong Kong SAR)"
+    },
+    {
+      "short_name": "en-HK-SamNeural",
+      "name": "Sam (Neural)",
+      "locale": "en-HK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Hong Kong SAR)"
+    },
+    {
+      "short_name": "en-IN-NeerjaExpressiveNeural",
+      "name": "Neerja (Indian English Neural)",
+      "locale": "en-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Natural Indian-English expressive female voice"
+    },
+    {
+      "short_name": "en-IN-NeerjaNeural",
+      "name": "Neerja (Neural)",
+      "locale": "en-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (India)"
+    },
+    {
+      "short_name": "en-IN-PrabhatNeural",
+      "name": "Prabhat (Indian English Neural)",
+      "locale": "en-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Clear Indian-English male voice for narration and tech"
+    },
+    {
+      "short_name": "en-IE-ConnorNeural",
+      "name": "Connor (Neural)",
+      "locale": "en-IE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Ireland)"
+    },
+    {
+      "short_name": "en-IE-EmilyNeural",
+      "name": "Emily (Neural)",
+      "locale": "en-IE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Ireland)"
+    },
+    {
+      "short_name": "en-US-AvaNeural",
+      "name": "Ava (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-AndrewNeural",
+      "name": "Andrew (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-EmmaNeural",
+      "name": "Emma (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-BrianNeural",
+      "name": "Brian (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-KE-AsiliaNeural",
+      "name": "Asilia (Neural)",
+      "locale": "en-KE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Kenya)"
+    },
+    {
+      "short_name": "en-KE-ChilembaNeural",
+      "name": "Chilemba (Neural)",
+      "locale": "en-KE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Kenya)"
+    },
+    {
+      "short_name": "en-NZ-MitchellNeural",
+      "name": "Mitchell (Neural)",
+      "locale": "en-NZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (New Zealand)"
+    },
+    {
+      "short_name": "en-NZ-MollyNeural",
+      "name": "Molly (Neural)",
+      "locale": "en-NZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (New Zealand)"
+    },
+    {
+      "short_name": "en-NG-AbeoNeural",
+      "name": "Abeo (Neural)",
+      "locale": "en-NG",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Nigeria)"
+    },
+    {
+      "short_name": "en-NG-EzinneNeural",
+      "name": "Ezinne (Neural)",
+      "locale": "en-NG",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Nigeria)"
+    },
+    {
+      "short_name": "en-PH-JamesNeural",
+      "name": "James (Neural)",
+      "locale": "en-PH",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Philippines)"
+    },
+    {
+      "short_name": "en-PH-RosaNeural",
+      "name": "Rosa (Neural)",
+      "locale": "en-PH",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Philippines)"
+    },
+    {
+      "short_name": "en-SG-LunaNeural",
+      "name": "Luna (Neural)",
+      "locale": "en-SG",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Singapore)"
+    },
+    {
+      "short_name": "en-SG-WayneNeural",
+      "name": "Wayne (Neural)",
+      "locale": "en-SG",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Singapore)"
+    },
+    {
+      "short_name": "en-ZA-LeahNeural",
+      "name": "Leah (Neural)",
+      "locale": "en-ZA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (South Africa)"
+    },
+    {
+      "short_name": "en-ZA-LukeNeural",
+      "name": "Luke (Neural)",
+      "locale": "en-ZA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (South Africa)"
+    },
+    {
+      "short_name": "en-TZ-ElimuNeural",
+      "name": "Elimu (Neural)",
+      "locale": "en-TZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (Tanzania)"
+    },
+    {
+      "short_name": "en-TZ-ImaniNeural",
+      "name": "Imani (Neural)",
+      "locale": "en-TZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (Tanzania)"
+    },
+    {
+      "short_name": "en-GB-HollieNeural",
+      "name": "Hollie (Neural)",
+      "locale": "en-GB",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (United Kingdom)"
+    },
+    {
+      "short_name": "en-GB-OliverNeural",
+      "name": "Oliver (Neural)",
+      "locale": "en-GB",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United Kingdom)"
+    },
+    {
+      "short_name": "en-US-AnaNeural",
+      "name": "Ana (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-AndrewMultilingualNeural",
+      "name": "AndrewMultilingual (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-AriaNeural",
+      "name": "Aria (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Clear, natural American female voice"
+    },
+    {
+      "short_name": "en-US-AvaMultilingualNeural",
+      "name": "AvaMultilingual (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-BrianMultilingualNeural",
+      "name": "BrianMultilingual (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-ChristopherNeural",
+      "name": "Christopher (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-EmmaMultilingualNeural",
+      "name": "EmmaMultilingual (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-EricNeural",
+      "name": "Eric (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-GuyNeural",
+      "name": "Guy (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Warm, friendly American male voice"
+    },
+    {
+      "short_name": "en-US-JennyNeural",
+      "name": "Jenny (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Natural, conversational American female voice"
+    },
+    {
+      "short_name": "en-US-MichelleNeural",
+      "name": "Michelle (Neural)",
+      "locale": "en-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-RogerNeural",
+      "name": "Roger (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "en-US-SteffanNeural",
+      "name": "Steffan (Neural)",
+      "locale": "en-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "English (United States)"
+    },
+    {
+      "short_name": "et-EE-AnuNeural",
+      "name": "Anu (Neural)",
+      "locale": "et-EE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Estonian (Estonia)"
+    },
+    {
+      "short_name": "et-EE-KertNeural",
+      "name": "Kert (Neural)",
+      "locale": "et-EE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Estonian (Estonia)"
+    },
+    {
+      "short_name": "fil-PH-AngeloNeural",
+      "name": "Angelo (Neural)",
+      "locale": "fil-PH",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Filipino (Philippines)"
+    },
+    {
+      "short_name": "fil-PH-BlessicaNeural",
+      "name": "Blessica (Neural)",
+      "locale": "fil-PH",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Filipino (Philippines)"
+    },
+    {
+      "short_name": "fi-FI-HarriNeural",
+      "name": "Harri (Neural)",
+      "locale": "fi-FI",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Finnish (Finland)"
+    },
+    {
+      "short_name": "fi-FI-NooraNeural",
+      "name": "Noora (Neural)",
+      "locale": "fi-FI",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Finnish (Finland)"
+    },
+    {
+      "short_name": "fr-BE-CharlineNeural",
+      "name": "Charline (Neural)",
+      "locale": "fr-BE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "French (Belgium)"
+    },
+    {
+      "short_name": "fr-BE-GerardNeural",
+      "name": "Gerard (Neural)",
+      "locale": "fr-BE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "French (Belgium)"
+    },
+    {
+      "short_name": "fr-CA-ThierryNeural",
+      "name": "Thierry (Neural)",
+      "locale": "fr-CA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "French (Canada)"
+    },
+    {
+      "short_name": "fr-CA-AntoineNeural",
+      "name": "Antoine (Neural)",
+      "locale": "fr-CA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "French (Canada)"
+    },
+    {
+      "short_name": "fr-CA-JeanNeural",
+      "name": "Jean (Neural)",
+      "locale": "fr-CA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "French (Canada)"
+    },
+    {
+      "short_name": "fr-CA-SylvieNeural",
+      "name": "Sylvie (Neural)",
+      "locale": "fr-CA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "French (Canada)"
+    },
+    {
+      "short_name": "fr-FR-YvetteNeural",
+      "name": "Yvette (Neural)",
+      "locale": "fr-FR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "French (France)"
+    },
+    {
+      "short_name": "fr-FR-YvesNeural",
+      "name": "Yves (Neural)",
+      "locale": "fr-FR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "French (France)"
+    },
+    {
+      "short_name": "fr-CH-ArianeNeural",
+      "name": "Ariane (Neural)",
+      "locale": "fr-CH",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "French (Switzerland)"
+    },
+    {
+      "short_name": "fr-CH-FabriceNeural",
+      "name": "Fabrice (Neural)",
+      "locale": "fr-CH",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "French (Switzerland)"
+    },
+    {
+      "short_name": "gl-ES-RoiNeural",
+      "name": "Roi (Neural)",
+      "locale": "gl-ES",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Galician"
+    },
+    {
+      "short_name": "gl-ES-SabelaNeural",
+      "name": "Sabela (Neural)",
+      "locale": "gl-ES",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Galician"
+    },
+    {
+      "short_name": "ka-GE-EkaNeural",
+      "name": "Eka (Neural)",
+      "locale": "ka-GE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Georgian (Georgia)"
+    },
+    {
+      "short_name": "ka-GE-GiorgiNeural",
+      "name": "Giorgi (Neural)",
+      "locale": "ka-GE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Georgian (Georgia)"
+    },
+    {
+      "short_name": "de-AT-IngridNeural",
+      "name": "Ingrid (Neural)",
+      "locale": "de-AT",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "German (Austria)"
+    },
+    {
+      "short_name": "de-AT-JonasNeural",
+      "name": "Jonas (Neural)",
+      "locale": "de-AT",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "German (Austria)"
+    },
+    {
+      "short_name": "de-DE-TanjaNeural",
+      "name": "Tanja (Neural)",
+      "locale": "de-DE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Standard German female voice"
+    },
+    {
+      "short_name": "de-DE-ChristophNeural",
+      "name": "Christoph (Neural)",
+      "locale": "de-DE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "German (Germany)"
+    },
+    {
+      "short_name": "de-CH-JanNeural",
+      "name": "Jan (Neural)",
+      "locale": "de-CH",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "German (Switzerland)"
+    },
+    {
+      "short_name": "de-CH-LeniNeural",
+      "name": "Leni (Neural)",
+      "locale": "de-CH",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "German (Switzerland)"
+    },
+    {
+      "short_name": "el-GR-AthinaNeural",
+      "name": "Athina (Neural)",
+      "locale": "el-GR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Greek (Greece)"
+    },
+    {
+      "short_name": "el-GR-NestorasNeural",
+      "name": "Nestoras (Neural)",
+      "locale": "el-GR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Greek (Greece)"
+    },
+    {
+      "short_name": "gu-IN-DhwaniNeural",
+      "name": "Dhwani (Neural - ગુજરાતી)",
+      "locale": "gu-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Clear Gujarati female voice"
+    },
+    {
+      "short_name": "gu-IN-NiranjanNeural",
+      "name": "Niranjan (Neural - ગુજરાતી)",
+      "locale": "gu-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Warm Gujarati male voice"
+    },
+    {
+      "short_name": "he-IL-AvriNeural",
+      "name": "Avri (Neural)",
+      "locale": "he-IL",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Hebrew (Israel)"
+    },
+    {
+      "short_name": "he-IL-HilaNeural",
+      "name": "Hila (Neural)",
+      "locale": "he-IL",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Hebrew (Israel)"
+    },
+    {
+      "short_name": "hi-IN-MadhurNeural",
+      "name": "Madhur (Neural - हिन्दी)",
+      "locale": "hi-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Deep, engaging Hindi male voice"
+    },
+    {
+      "short_name": "hi-IN-SwaraNeural",
+      "name": "Swara (Neural - हिन्दी)",
+      "locale": "hi-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Natural Hindi female voice with authentic conversational rhythm"
+    },
+    {
+      "short_name": "hu-HU-NoemiNeural",
+      "name": "Noemi (Neural)",
+      "locale": "hu-HU",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Hungarian (Hungary)"
+    },
+    {
+      "short_name": "hu-HU-TamasNeural",
+      "name": "Tamas (Neural)",
+      "locale": "hu-HU",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Hungarian (Hungary)"
+    },
+    {
+      "short_name": "is-IS-GudrunNeural",
+      "name": "Gudrun (Neural)",
+      "locale": "is-IS",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Icelandic (Iceland)"
+    },
+    {
+      "short_name": "is-IS-GunnarNeural",
+      "name": "Gunnar (Neural)",
+      "locale": "is-IS",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Icelandic (Iceland)"
+    },
+    {
+      "short_name": "id-ID-ArdiNeural",
+      "name": "Ardi (Neural)",
+      "locale": "id-ID",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Indonesian (Indonesia)"
+    },
+    {
+      "short_name": "id-ID-GadisNeural",
+      "name": "Gadis (Neural)",
+      "locale": "id-ID",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Indonesian (Indonesia)"
+    },
+    {
+      "short_name": "iu-Latn-CA-SiqiniqNeural",
+      "name": "CA-Siqiniq (Neural)",
+      "locale": "iu-Latn-CA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Inuktitut (Latin, Canada)"
+    },
+    {
+      "short_name": "iu-Latn-CA-TaqqiqNeural",
+      "name": "CA-Taqqiq (Neural)",
+      "locale": "iu-Latn-CA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Inuktitut (Latin, Canada)"
+    },
+    {
+      "short_name": "iu-Cans-CA-SiqiniqNeural",
+      "name": "CA-Siqiniq (Neural)",
+      "locale": "iu-Cans-CA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Inuktitut (Syllabics, Canada)"
+    },
+    {
+      "short_name": "iu-Cans-CA-TaqqiqNeural",
+      "name": "CA-Taqqiq (Neural)",
+      "locale": "iu-Cans-CA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Inuktitut (Syllabics, Canada)"
+    },
+    {
+      "short_name": "ga-IE-ColmNeural",
+      "name": "Colm (Neural)",
+      "locale": "ga-IE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Irish (Ireland)"
+    },
+    {
+      "short_name": "ga-IE-OrlaNeural",
+      "name": "Orla (Neural)",
+      "locale": "ga-IE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Irish (Ireland)"
+    },
+    {
+      "short_name": "it-IT-DiegoNeural",
+      "name": "Diego (Neural)",
+      "locale": "it-IT",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Italian (Italy)"
+    },
+    {
+      "short_name": "it-IT-IsabellaNeural",
+      "name": "Isabella (Neural)",
+      "locale": "it-IT",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Italian (Italy)"
+    },
+    {
+      "short_name": "ja-JP-KeitaNeural",
+      "name": "Keita (Neural)",
+      "locale": "ja-JP",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Japanese (Japan)"
+    },
+    {
+      "short_name": "ja-JP-NanamiNeural",
+      "name": "Nanami (Neural)",
+      "locale": "ja-JP",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Pleasant, fluent Japanese female voice"
+    },
+    {
+      "short_name": "jv-ID-DimasNeural",
+      "name": "Dimas (Neural)",
+      "locale": "jv-ID",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Javanese (Latin, Indonesia)"
+    },
+    {
+      "short_name": "jv-ID-SitiNeural",
+      "name": "Siti (Neural)",
+      "locale": "jv-ID",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Javanese (Latin, Indonesia)"
+    },
+    {
+      "short_name": "kn-IN-GaganNeural",
+      "name": "Gagan (Neural - ಕನ್ನಡ)",
+      "locale": "kn-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Warm Kannada male voice"
+    },
+    {
+      "short_name": "kn-IN-SapnaNeural",
+      "name": "Sapna (Neural - ಕನ್ನಡ)",
+      "locale": "kn-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Engaging Kannada female voice with smooth flow"
+    },
+    {
+      "short_name": "kk-KZ-AigulNeural",
+      "name": "Aigul (Neural)",
+      "locale": "kk-KZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Kazakh (Kazakhstan)"
+    },
+    {
+      "short_name": "kk-KZ-DauletNeural",
+      "name": "Daulet (Neural)",
+      "locale": "kk-KZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Kazakh (Kazakhstan)"
+    },
+    {
+      "short_name": "km-KH-PisethNeural",
+      "name": "Piseth (Neural)",
+      "locale": "km-KH",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Khmer (Cambodia)"
+    },
+    {
+      "short_name": "km-KH-SreymomNeural",
+      "name": "Sreymom (Neural)",
+      "locale": "km-KH",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Khmer (Cambodia)"
+    },
+    {
+      "short_name": "ko-KR-HyunsuMultilingualNeural",
+      "name": "HyunsuMultilingual (Neural)",
+      "locale": "ko-KR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Korean (Korea)"
+    },
+    {
+      "short_name": "ko-KR-InJoonNeural",
+      "name": "InJoon (Neural)",
+      "locale": "ko-KR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Korean (Korea)"
+    },
+    {
+      "short_name": "ko-KR-SunHiNeural",
+      "name": "SunHi (Korean - 한국어)",
+      "locale": "ko-KR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Natural Seoul Korean female neural voice"
+    },
+    {
+      "short_name": "lo-LA-ChanthavongNeural",
+      "name": "Chanthavong (Neural)",
+      "locale": "lo-LA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Lao (Laos)"
+    },
+    {
+      "short_name": "lo-LA-KeomanyNeural",
+      "name": "Keomany (Neural)",
+      "locale": "lo-LA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Lao (Laos)"
+    },
+    {
+      "short_name": "lv-LV-EveritaNeural",
+      "name": "Everita (Neural)",
+      "locale": "lv-LV",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Latvian (Latvia)"
+    },
+    {
+      "short_name": "lv-LV-NilsNeural",
+      "name": "Nils (Neural)",
+      "locale": "lv-LV",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Latvian (Latvia)"
+    },
+    {
+      "short_name": "lt-LT-LeonasNeural",
+      "name": "Leonas (Neural)",
+      "locale": "lt-LT",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Lithuanian (Lithuania)"
+    },
+    {
+      "short_name": "lt-LT-OnaNeural",
+      "name": "Ona (Neural)",
+      "locale": "lt-LT",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Lithuanian (Lithuania)"
+    },
+    {
+      "short_name": "mk-MK-AleksandarNeural",
+      "name": "Aleksandar (Neural)",
+      "locale": "mk-MK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Macedonian (North Macedonia)"
+    },
+    {
+      "short_name": "mk-MK-MarijaNeural",
+      "name": "Marija (Neural)",
+      "locale": "mk-MK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Macedonian (North Macedonia)"
+    },
+    {
+      "short_name": "ms-MY-OsmanNeural",
+      "name": "Osman (Neural)",
+      "locale": "ms-MY",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Malay (Malaysia)"
+    },
+    {
+      "short_name": "ms-MY-YasminNeural",
+      "name": "Yasmin (Neural)",
+      "locale": "ms-MY",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Malay (Malaysia)"
+    },
+    {
+      "short_name": "ml-IN-MidhunNeural",
+      "name": "Midhun (Neural - മലയാളം)",
+      "locale": "ml-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Crisp, authoritative Malayalam male voice for news and narration"
+    },
+    {
+      "short_name": "ml-IN-SobhanaNeural",
+      "name": "Sobhana (Neural - മലയാളം)",
+      "locale": "ml-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Warm, expressive Malayalam female voice with natural native cadence"
+    },
+    {
+      "short_name": "mt-MT-GraceNeural",
+      "name": "Grace (Neural)",
+      "locale": "mt-MT",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Maltese (Malta)"
+    },
+    {
+      "short_name": "mt-MT-JosephNeural",
+      "name": "Joseph (Neural)",
+      "locale": "mt-MT",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Maltese (Malta)"
+    },
+    {
+      "short_name": "mr-IN-AarohiNeural",
+      "name": "Aarohi (Neural - मराठी)",
+      "locale": "mr-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Polished Marathi female voice"
+    },
+    {
+      "short_name": "mr-IN-ManoharNeural",
+      "name": "Manohar (Neural - मराठी)",
+      "locale": "mr-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Deep Marathi male voice"
+    },
+    {
+      "short_name": "mn-MN-BataaNeural",
+      "name": "Bataa (Neural)",
+      "locale": "mn-MN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Mongolian (Mongolia)"
+    },
+    {
+      "short_name": "mn-MN-YesuiNeural",
+      "name": "Yesui (Neural)",
+      "locale": "mn-MN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Mongolian (Mongolia)"
+    },
+    {
+      "short_name": "ne-NP-HemkalaNeural",
+      "name": "Hemkala (Neural)",
+      "locale": "ne-NP",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Nepali (Nepal)"
+    },
+    {
+      "short_name": "ne-NP-SagarNeural",
+      "name": "Sagar (Neural)",
+      "locale": "ne-NP",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Nepali (Nepal)"
+    },
+    {
+      "short_name": "nb-NO-FinnNeural",
+      "name": "Finn (Neural)",
+      "locale": "nb-NO",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Norwegian Bokmål (Norway)"
+    },
+    {
+      "short_name": "nb-NO-PernilleNeural",
+      "name": "Pernille (Neural)",
+      "locale": "nb-NO",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Norwegian Bokmål (Norway)"
+    },
+    {
+      "short_name": "ps-AF-GulNawazNeural",
+      "name": "GulNawaz (Neural)",
+      "locale": "ps-AF",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Pashto (Afghanistan)"
+    },
+    {
+      "short_name": "ps-AF-LatifaNeural",
+      "name": "Latifa (Neural)",
+      "locale": "ps-AF",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Pashto (Afghanistan)"
+    },
+    {
+      "short_name": "fa-IR-DilaraNeural",
+      "name": "Dilara (Neural)",
+      "locale": "fa-IR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Persian (Iran)"
+    },
+    {
+      "short_name": "fa-IR-FaridNeural",
+      "name": "Farid (Neural)",
+      "locale": "fa-IR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Persian (Iran)"
+    },
+    {
+      "short_name": "pl-PL-MarekNeural",
+      "name": "Marek (Neural)",
+      "locale": "pl-PL",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Polish (Poland)"
+    },
+    {
+      "short_name": "pl-PL-ZofiaNeural",
+      "name": "Zofia (Neural)",
+      "locale": "pl-PL",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Polish (Poland)"
+    },
+    {
+      "short_name": "pt-BR-FranciscaNeural",
+      "name": "Francisca (Brazilian Portuguese)",
+      "locale": "pt-BR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Warm Brazilian Portuguese female neural voice"
+    },
+    {
+      "short_name": "pt-BR-AntonioNeural",
+      "name": "Antonio (Neural)",
+      "locale": "pt-BR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Portuguese (Brazil)"
+    },
+    {
+      "short_name": "pt-PT-DuarteNeural",
+      "name": "Duarte (Neural)",
+      "locale": "pt-PT",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Portuguese (Portugal)"
+    },
+    {
+      "short_name": "pt-PT-RaquelNeural",
+      "name": "Raquel (Neural)",
+      "locale": "pt-PT",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Portuguese (Portugal)"
+    },
+    {
+      "short_name": "ro-RO-AlinaNeural",
+      "name": "Alina (Neural)",
+      "locale": "ro-RO",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Romanian (Romania)"
+    },
+    {
+      "short_name": "ro-RO-EmilNeural",
+      "name": "Emil (Neural)",
+      "locale": "ro-RO",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Romanian (Romania)"
+    },
+    {
+      "short_name": "ru-RU-DmitryNeural",
+      "name": "Dmitry (Neural)",
+      "locale": "ru-RU",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Russian (Russia)"
+    },
+    {
+      "short_name": "ru-RU-SvetlanaNeural",
+      "name": "Svetlana (Neural)",
+      "locale": "ru-RU",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Russian (Russia)"
+    },
+    {
+      "short_name": "sr-RS-NicholasNeural",
+      "name": "Nicholas (Neural)",
+      "locale": "sr-RS",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Serbian (Cyrillic, Serbia)"
+    },
+    {
+      "short_name": "sr-RS-SophieNeural",
+      "name": "Sophie (Neural)",
+      "locale": "sr-RS",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Serbian (Cyrillic, Serbia)"
+    },
+    {
+      "short_name": "si-LK-SameeraNeural",
+      "name": "Sameera (Neural)",
+      "locale": "si-LK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Sinhala (Sri Lanka)"
+    },
+    {
+      "short_name": "si-LK-ThiliniNeural",
+      "name": "Thilini (Neural)",
+      "locale": "si-LK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Sinhala (Sri Lanka)"
+    },
+    {
+      "short_name": "sk-SK-LukasNeural",
+      "name": "Lukas (Neural)",
+      "locale": "sk-SK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Slovak (Slovakia)"
+    },
+    {
+      "short_name": "sk-SK-ViktoriaNeural",
+      "name": "Viktoria (Neural)",
+      "locale": "sk-SK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Slovak (Slovakia)"
+    },
+    {
+      "short_name": "sl-SI-PetraNeural",
+      "name": "Petra (Neural)",
+      "locale": "sl-SI",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Slovenian (Slovenia)"
+    },
+    {
+      "short_name": "sl-SI-RokNeural",
+      "name": "Rok (Neural)",
+      "locale": "sl-SI",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Slovenian (Slovenia)"
+    },
+    {
+      "short_name": "so-SO-MuuseNeural",
+      "name": "Muuse (Neural)",
+      "locale": "so-SO",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Somali (Somalia)"
+    },
+    {
+      "short_name": "so-SO-UbaxNeural",
+      "name": "Ubax (Neural)",
+      "locale": "so-SO",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Somali (Somalia)"
+    },
+    {
+      "short_name": "es-AR-ElenaNeural",
+      "name": "Elena (Neural)",
+      "locale": "es-AR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Argentina)"
+    },
+    {
+      "short_name": "es-AR-TomasNeural",
+      "name": "Tomas (Neural)",
+      "locale": "es-AR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Argentina)"
+    },
+    {
+      "short_name": "es-BO-MarceloNeural",
+      "name": "Marcelo (Neural)",
+      "locale": "es-BO",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Bolivia)"
+    },
+    {
+      "short_name": "es-BO-SofiaNeural",
+      "name": "Sofia (Neural)",
+      "locale": "es-BO",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Bolivia)"
+    },
+    {
+      "short_name": "es-CL-CatalinaNeural",
+      "name": "Catalina (Neural)",
+      "locale": "es-CL",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Chile)"
+    },
+    {
+      "short_name": "es-CL-LorenzoNeural",
+      "name": "Lorenzo (Neural)",
+      "locale": "es-CL",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Chile)"
+    },
+    {
+      "short_name": "es-CO-GonzaloNeural",
+      "name": "Gonzalo (Neural)",
+      "locale": "es-CO",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Colombia)"
+    },
+    {
+      "short_name": "es-ES-XimenaNeural",
+      "name": "Ximena (Neural)",
+      "locale": "es-ES",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Spain)"
+    },
+    {
+      "short_name": "es-CO-SalomeNeural",
+      "name": "Salome (Neural)",
+      "locale": "es-CO",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Colombia)"
+    },
+    {
+      "short_name": "es-CR-JuanNeural",
+      "name": "Juan (Neural)",
+      "locale": "es-CR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Costa Rica)"
+    },
+    {
+      "short_name": "es-CR-MariaNeural",
+      "name": "Maria (Neural)",
+      "locale": "es-CR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Costa Rica)"
+    },
+    {
+      "short_name": "es-CU-BelkysNeural",
+      "name": "Belkys (Neural)",
+      "locale": "es-CU",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Cuba)"
+    },
+    {
+      "short_name": "es-CU-ManuelNeural",
+      "name": "Manuel (Neural)",
+      "locale": "es-CU",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Cuba)"
+    },
+    {
+      "short_name": "es-DO-EmilioNeural",
+      "name": "Emilio (Neural)",
+      "locale": "es-DO",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Dominican Republic)"
+    },
+    {
+      "short_name": "es-DO-RamonaNeural",
+      "name": "Ramona (Neural)",
+      "locale": "es-DO",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Dominican Republic)"
+    },
+    {
+      "short_name": "es-EC-AndreaNeural",
+      "name": "Andrea (Neural)",
+      "locale": "es-EC",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Ecuador)"
+    },
+    {
+      "short_name": "es-EC-LuisNeural",
+      "name": "Luis (Neural)",
+      "locale": "es-EC",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Ecuador)"
+    },
+    {
+      "short_name": "es-SV-LorenaNeural",
+      "name": "Lorena (Neural)",
+      "locale": "es-SV",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (El Salvador)"
+    },
+    {
+      "short_name": "es-SV-RodrigoNeural",
+      "name": "Rodrigo (Neural)",
+      "locale": "es-SV",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (El Salvador)"
+    },
+    {
+      "short_name": "es-GQ-JavierNeural",
+      "name": "Javier (Neural)",
+      "locale": "es-GQ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Equatorial Guinea)"
+    },
+    {
+      "short_name": "es-GQ-TeresaNeural",
+      "name": "Teresa (Neural)",
+      "locale": "es-GQ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Equatorial Guinea)"
+    },
+    {
+      "short_name": "es-GT-AndresNeural",
+      "name": "Andres (Neural)",
+      "locale": "es-GT",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Guatemala)"
+    },
+    {
+      "short_name": "es-GT-MartaNeural",
+      "name": "Marta (Neural)",
+      "locale": "es-GT",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Guatemala)"
+    },
+    {
+      "short_name": "es-HN-CarlosNeural",
+      "name": "Carlos (Neural)",
+      "locale": "es-HN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Honduras)"
+    },
+    {
+      "short_name": "es-HN-KarlaNeural",
+      "name": "Karla (Neural)",
+      "locale": "es-HN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Honduras)"
+    },
+    {
+      "short_name": "es-MX-DaliaNeural",
+      "name": "Dalia (Neural)",
+      "locale": "es-MX",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Mexico)"
+    },
+    {
+      "short_name": "es-MX-JorgeNeural",
+      "name": "Jorge (Neural)",
+      "locale": "es-MX",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Mexico)"
+    },
+    {
+      "short_name": "es-NI-FedericoNeural",
+      "name": "Federico (Neural)",
+      "locale": "es-NI",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Nicaragua)"
+    },
+    {
+      "short_name": "es-NI-YolandaNeural",
+      "name": "Yolanda (Neural)",
+      "locale": "es-NI",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Nicaragua)"
+    },
+    {
+      "short_name": "es-PA-MargaritaNeural",
+      "name": "Margarita (Neural)",
+      "locale": "es-PA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Panama)"
+    },
+    {
+      "short_name": "es-PA-RobertoNeural",
+      "name": "Roberto (Neural)",
+      "locale": "es-PA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Panama)"
+    },
+    {
+      "short_name": "es-PY-MarioNeural",
+      "name": "Mario (Neural)",
+      "locale": "es-PY",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Paraguay)"
+    },
+    {
+      "short_name": "es-PY-TaniaNeural",
+      "name": "Tania (Neural)",
+      "locale": "es-PY",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Paraguay)"
+    },
+    {
+      "short_name": "es-PE-AlexNeural",
+      "name": "Alex (Neural)",
+      "locale": "es-PE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Peru)"
+    },
+    {
+      "short_name": "es-PE-CamilaNeural",
+      "name": "Camila (Neural)",
+      "locale": "es-PE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Peru)"
+    },
+    {
+      "short_name": "es-PR-KarinaNeural",
+      "name": "Karina (Neural)",
+      "locale": "es-PR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Puerto Rico)"
+    },
+    {
+      "short_name": "es-PR-VictorNeural",
+      "name": "Victor (Neural)",
+      "locale": "es-PR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Puerto Rico)"
+    },
+    {
+      "short_name": "es-ES-AlvaroNeural",
+      "name": "Alvaro (Neural)",
+      "locale": "es-ES",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Standard Castilian Spanish male voice"
+    },
+    {
+      "short_name": "es-ES-ElviraNeural",
+      "name": "Elvira (Neural)",
+      "locale": "es-ES",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Spain)"
+    },
+    {
+      "short_name": "es-US-AlonsoNeural",
+      "name": "Alonso (Neural)",
+      "locale": "es-US",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (United States)"
+    },
+    {
+      "short_name": "es-US-PalomaNeural",
+      "name": "Paloma (Neural)",
+      "locale": "es-US",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (United States)"
+    },
+    {
+      "short_name": "es-UY-MateoNeural",
+      "name": "Mateo (Neural)",
+      "locale": "es-UY",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Uruguay)"
+    },
+    {
+      "short_name": "es-UY-ValentinaNeural",
+      "name": "Valentina (Neural)",
+      "locale": "es-UY",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Uruguay)"
+    },
+    {
+      "short_name": "es-VE-PaolaNeural",
+      "name": "Paola (Neural)",
+      "locale": "es-VE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Spanish (Venezuela)"
+    },
+    {
+      "short_name": "es-VE-SebastianNeural",
+      "name": "Sebastian (Neural)",
+      "locale": "es-VE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Spanish (Venezuela)"
+    },
+    {
+      "short_name": "su-ID-JajangNeural",
+      "name": "Jajang (Neural)",
+      "locale": "su-ID",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Sundanese (Indonesia)"
+    },
+    {
+      "short_name": "su-ID-TutiNeural",
+      "name": "Tuti (Neural)",
+      "locale": "su-ID",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Sundanese (Indonesia)"
+    },
+    {
+      "short_name": "sw-KE-RafikiNeural",
+      "name": "Rafiki (Neural)",
+      "locale": "sw-KE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Swahili (Kenya)"
+    },
+    {
+      "short_name": "sw-KE-ZuriNeural",
+      "name": "Zuri (Neural)",
+      "locale": "sw-KE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Swahili (Kenya)"
+    },
+    {
+      "short_name": "sw-TZ-DaudiNeural",
+      "name": "Daudi (Neural)",
+      "locale": "sw-TZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Swahili (Tanzania)"
+    },
+    {
+      "short_name": "sw-TZ-RehemaNeural",
+      "name": "Rehema (Neural)",
+      "locale": "sw-TZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Swahili (Tanzania)"
+    },
+    {
+      "short_name": "sv-SE-MattiasNeural",
+      "name": "Mattias (Neural)",
+      "locale": "sv-SE",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Swedish (Sweden)"
+    },
+    {
+      "short_name": "sv-SE-SofieNeural",
+      "name": "Sofie (Neural)",
+      "locale": "sv-SE",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Swedish (Sweden)"
+    },
+    {
+      "short_name": "ta-IN-PallaviNeural",
+      "name": "Pallavi (Neural - தமிழ்)",
+      "locale": "ta-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Fluent Tamil female voice with crisp articulation"
+    },
+    {
+      "short_name": "ta-IN-ValluvarNeural",
+      "name": "Valluvar (Neural - தமிழ்)",
+      "locale": "ta-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Resonant Tamil male voice for stories and broadcast"
+    },
+    {
+      "short_name": "ta-MY-KaniNeural",
+      "name": "Kani (Neural)",
+      "locale": "ta-MY",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Tamil (Malaysia)"
+    },
+    {
+      "short_name": "ta-MY-SuryaNeural",
+      "name": "Surya (Neural)",
+      "locale": "ta-MY",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Tamil (Malaysia)"
+    },
+    {
+      "short_name": "ta-SG-AnbuNeural",
+      "name": "Anbu (Neural)",
+      "locale": "ta-SG",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Tamil (Singapore)"
+    },
+    {
+      "short_name": "ta-SG-VenbaNeural",
+      "name": "Venba (Neural)",
+      "locale": "ta-SG",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Tamil (Singapore)"
+    },
+    {
+      "short_name": "ta-LK-KumarNeural",
+      "name": "Kumar (Neural)",
+      "locale": "ta-LK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Tamil (Sri Lanka)"
+    },
+    {
+      "short_name": "ta-LK-SaranyaNeural",
+      "name": "Saranya (Neural)",
+      "locale": "ta-LK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Tamil (Sri Lanka)"
+    },
+    {
+      "short_name": "te-IN-MohanNeural",
+      "name": "Mohan (Neural - తెలుగు)",
+      "locale": "te-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Clear, articulate Telugu male voice"
+    },
+    {
+      "short_name": "te-IN-ShrutiNeural",
+      "name": "Shruti (Neural - తెలుగు)",
+      "locale": "te-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Melodic Telugu female voice with natural cadence"
+    },
+    {
+      "short_name": "th-TH-NiwatNeural",
+      "name": "Niwat (Neural)",
+      "locale": "th-TH",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Thai (Thailand)"
+    },
+    {
+      "short_name": "th-TH-PremwadeeNeural",
+      "name": "Premwadee (Neural)",
+      "locale": "th-TH",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Thai (Thailand)"
+    },
+    {
+      "short_name": "tr-TR-EmelNeural",
+      "name": "Emel (Neural)",
+      "locale": "tr-TR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Turkish (Türkiye)"
+    },
+    {
+      "short_name": "tr-TR-AhmetNeural",
+      "name": "Ahmet (Neural)",
+      "locale": "tr-TR",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Turkish (Türkiye)"
+    },
+    {
+      "short_name": "uk-UA-OstapNeural",
+      "name": "Ostap (Neural)",
+      "locale": "uk-UA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Ukrainian (Ukraine)"
+    },
+    {
+      "short_name": "uk-UA-PolinaNeural",
+      "name": "Polina (Neural)",
+      "locale": "uk-UA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Ukrainian (Ukraine)"
+    },
+    {
+      "short_name": "ur-IN-GulNeural",
+      "name": "Gul (Neural - اردو)",
+      "locale": "ur-IN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Eloquent Urdu female voice"
+    },
+    {
+      "short_name": "ur-IN-SalmanNeural",
+      "name": "Salman (Neural - اردو)",
+      "locale": "ur-IN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Poetic and resonant Urdu male voice"
+    },
+    {
+      "short_name": "ur-PK-AsadNeural",
+      "name": "Asad (Neural)",
+      "locale": "ur-PK",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Urdu (Pakistan)"
+    },
+    {
+      "short_name": "ur-PK-UzmaNeural",
+      "name": "Uzma (Neural)",
+      "locale": "ur-PK",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Urdu (Pakistan)"
+    },
+    {
+      "short_name": "uz-UZ-MadinaNeural",
+      "name": "Madina (Neural)",
+      "locale": "uz-UZ",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Uzbek (Latin, Uzbekistan)"
+    },
+    {
+      "short_name": "uz-UZ-SardorNeural",
+      "name": "Sardor (Neural)",
+      "locale": "uz-UZ",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Uzbek (Latin, Uzbekistan)"
+    },
+    {
+      "short_name": "vi-VN-HoaiMyNeural",
+      "name": "HoaiMy (Neural)",
+      "locale": "vi-VN",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Vietnamese (Vietnam)"
+    },
+    {
+      "short_name": "vi-VN-NamMinhNeural",
+      "name": "NamMinh (Neural)",
+      "locale": "vi-VN",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Vietnamese (Vietnam)"
+    },
+    {
+      "short_name": "cy-GB-AledNeural",
+      "name": "Aled (Neural)",
+      "locale": "cy-GB",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Welsh (United Kingdom)"
+    },
+    {
+      "short_name": "cy-GB-NiaNeural",
+      "name": "Nia (Neural)",
+      "locale": "cy-GB",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Welsh (United Kingdom)"
+    },
+    {
+      "short_name": "zu-ZA-ThandoNeural",
+      "name": "Thando (Neural)",
+      "locale": "zu-ZA",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Zulu (South Africa)"
+    },
+    {
+      "short_name": "zu-ZA-ThembaNeural",
+      "name": "Themba (Neural)",
+      "locale": "zu-ZA",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Zulu (South Africa)"
+    },
+    {
+      "short_name": "en-GB-SoniaNeural",
+      "name": "Sonia (Neural)",
+      "locale": "en-GB",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Crisp British English female voice"
+    },
+    {
+      "short_name": "en-GB-RyanNeural",
+      "name": "Ryan (Neural)",
+      "locale": "en-GB",
+      "gender": "male",
+      "sample_rate": 24000,
+      "description": "Polished British English male voice"
+    },
+    {
+      "short_name": "fr-FR-DeniseNeural",
+      "name": "Denise (Neural)",
+      "locale": "fr-FR",
+      "gender": "female",
+      "sample_rate": 24000,
+      "description": "Articulate French female voice"
+    }
+  ]
+}

@@ -18,8 +18,10 @@ build/
 *.db
 *.db-wal
 *.db-shm
-data/
-models/
+/data/
+/backend/data/
+/models/
+/backend/models/
 verify/
 .playwright-mcp/
 
