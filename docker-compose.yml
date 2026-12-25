@@ -1,0 +1,45 @@
+services:
+  voxpilot:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: voxpilot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      VOXPILOT_DATA_DIR: /data
+      SEARXNG_URL: http://searxng:8080
+    volumes:
+      - ./data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - searxng
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: voxpilot-searxng
+    restart: unless-stopped
+    volumes:
+      - ./deploy/searxng:/etc/searxng:rw
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: voxpilot-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - voxpilot
+
+volumes:
+  caddy_data:
+  caddy_config:

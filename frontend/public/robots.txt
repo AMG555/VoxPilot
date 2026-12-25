@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /ws
+
+# Update the origin below when deploying to your public domain.
+Sitemap: /sitemap.xml

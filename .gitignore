@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Environment & Local Data
+.env
+.env.local
+.env.*.local
+*.key
+*.db
+*.db-wal
+*.db-shm
+data/
+models/
+verify/
+.playwright-mcp/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# OS / Editors
+.DS_Store
+Thumbs.db

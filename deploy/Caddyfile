@@ -1,0 +1,7 @@
+# Replace :443 with your domain or Tailscale MagicDNS hostname for automatic TLS certificates
+# Example: voxpilot.tailnet-name.ts.net { ... }
+# Note: scrub `?token=` query params if enabling access logs (WebSocket auth passes token via query).
+:443 {
+    tls internal
+    reverse_proxy voxpilot:8000
+}

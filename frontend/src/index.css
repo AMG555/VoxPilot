@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --vp-bg: #0b0d10;
+  --vp-surface: #12151a;
+  --vp-elevated: #181c23;
+  --vp-border: rgba(255, 255, 255, 0.08);
+  --vp-text: #f4f4f6;
+  --vp-muted: #9aa0aa;
+}
+
+html.light {
+  color-scheme: light;
+  --vp-bg: #f8f9fb;
+  --vp-surface: #ffffff;
+  --vp-elevated: #f1f3f6;
+  --vp-border: rgba(15, 23, 42, 0.1);
+  --vp-text: #0f172a;
+  --vp-muted: #64748b;
+}
+
+html,
+body,
+#root {
+  height: 100dvh;
+  margin: 0;
+  background-color: var(--vp-bg);
+  color: var(--vp-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+}
+
+.vp-surface {
+  background-color: var(--vp-surface);
+  border-color: var(--vp-border);
+}
+
+.vp-elevated {
+  background-color: var(--vp-elevated);
+  border-color: var(--vp-border);
+}
+
+.vp-prose pre {
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--vp-border);
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+html.light .vp-prose pre {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.vp-prose code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.vp-prose p + p,
+.vp-prose ul,
+.vp-prose ol {
+  margin-top: 0.65rem;
+}
+
+.vp-prose ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.vp-prose ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+
+.vp-prose a {
+  color: #38bdf8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@keyframes shimmerPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vp-shimmer {
+  animation: shimmerPulse 1.5s ease-in-out infinite;
+}

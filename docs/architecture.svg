@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" role="img" aria-label="VoxPilot and VoxForge Architecture">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0e14"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8"/>
+    </marker>
+    <style>
+      .title { font: 700 20px ui-sans-serif, system-ui, sans-serif; fill: #f1f5f9; }
+      .sub { font: 400 12px ui-sans-serif, system-ui, sans-serif; fill: #94a3b8; }
+      .card-title { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #e2e8f0; }
+      .card-text { font: 400 11px ui-monospace, SFMono-Regular, monospace; fill: #94a3b8; }
+      .pill { font: 600 10px ui-monospace, SFMono-Regular, monospace; fill: #0b0e14; }
+    </style>
+  </defs>
+
+  <rect width="980" height="420" rx="18" fill="url(#bg)"/>
+  <text x="36" y="42" class="title">VoxPilot Architecture</text>
+  <text x="36" y="62" class="sub">Self-hosted real-time voice + chat + screen-share agent · $0/min local speech · bring any LLM</text>
+
+  <!-- VoxForge offline studio -->
+  <rect x="36" y="102" width="180" height="108" rx="12" fill="#172033" stroke="#34d399" stroke-width="1.5"/>
+  <rect x="52" y="116" width="96" height="18" rx="9" fill="#34d399"/>
+  <text x="61" y="129" class="pill">OFFLINE STUDIO</text>
+  <text x="52" y="156" class="card-title">VoxForge</text>
+  <text x="52" y="175" class="card-text">Zero-shot cloning</text>
+  <text x="52" y="191" class="card-text">Exports .voxpersona</text>
+
+  <!-- Phone / Desktop PWA -->
+  <rect x="36" y="250" width="210" height="132" rx="12" fill="#172033" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="52" y="264" width="84" height="18" rx="9" fill="#38bdf8"/>
+  <text x="61" y="277" class="pill">WEB &amp; MOBILE</text>
+  <text x="52" y="304" class="card-title">VoxPilot PWA</text>
+  <text x="52" y="323" class="card-text">React 19 + RTK Query</text>
+  <text x="52" y="339" class="card-text">AudioWorklet PCM16 WS</text>
+  <text x="52" y="355" class="card-text">Vision + Live Screen/Cam</text>
+  <text x="52" y="371" class="card-text">Latency Waterfall + Orb</text>
+
+  <!-- Backend Box -->
+  <rect x="296" y="96" width="424" height="286" rx="14" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="316" y="122" class="card-title">VoxPilot Self-Hosted Backend (FastAPI + SQLite WAL)</text>
+
+  <rect x="316" y="138" width="184" height="52" rx="8" fill="#1e293b"/>
+  <text x="328" y="159" class="card-title">VAD + Barge-in Gate</text>
+  <text x="328" y="177" class="card-text">Silero VAD · 420ms end</text>
+
+  <rect x="516" y="138" width="184" height="52" rx="8" fill="#1e293b"/>
+  <text x="528" y="159" class="card-title">STT Registry</text>
+  <text x="528" y="177" class="card-text">Faster-Whisper (+rescue)</text>
+
+  <rect x="316" y="204" width="184" height="58" rx="8" fill="#1e293b"/>
+  <text x="328" y="225" class="card-title">LLM Orchestrator</text>
+  <text x="328" y="242" class="card-text">Persona + Compaction</text>
+  <text x="328" y="255" class="card-text">Image window + Tools</text>
+
+  <rect x="516" y="204" width="184" height="58" rx="8" fill="#1e293b"/>
+  <text x="528" y="225" class="card-title">Live Frame Guard</text>
+  <text x="528" y="242" class="card-text">RAM-only 30s TTL</text>
+  <text x="528" y="255" class="card-text">supports_vision === true</text>
+
+  <rect x="316" y="276" width="184" height="52" rx="8" fill="#1e293b"/>
+  <text x="328" y="297" class="card-title">TTS Capability Router</text>
+  <text x="328" y="315" class="card-text">Clone / Preset / Fallback</text>
+
+  <rect x="516" y="276" width="184" height="52" rx="8" fill="#1e293b"/>
+  <text x="528" y="297" class="card-title">Encrypted Vault &amp; DB</text>
+  <text x="528" y="315" class="card-text">Fernet keys · SQLite v4</text>
+
+  <text x="316" y="358" class="card-text">On-demand engine installer (SHA-256 allowlist · 4 hardware tiers · no auto-downloads)</text>
+
+  <!-- External / Pluggable targets -->
+  <rect x="768" y="102" width="176" height="84" rx="12" fill="#172033" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="784" y="128" class="card-title">Any LLM Brain</text>
+  <text x="784" y="147" class="card-text">Ollama · LM Studio</text>
+  <text x="784" y="162" class="card-text">vLLM · OpenRouter</text>
+  <text x="784" y="177" class="card-text">Anthropic /v1/messages</text>
+
+  <rect x="768" y="204" width="176" height="72" rx="12" fill="#172033" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="784" y="230" class="card-title">Live Web Search</text>
+  <text x="784" y="249" class="card-text">SearXNG · Brave · Tavily</text>
+  <text x="784" y="264" class="card-text">SSRF-guarded fetch_page</text>
+
+  <rect x="768" y="294" width="176" height="88" rx="12" fill="#172033" stroke="#34d399" stroke-width="1.2"/>
+  <text x="784" y="320" class="card-title">Speech Engines</text>
+  <text x="784" y="339" class="card-text">Qwen3 / Chatterbox / Piper</text>
+  <text x="784" y="354" class="card-text">Kokoro / IndicF5 / Omni</text>
+  <text x="784" y="369" class="card-text">Opt-in Edge preset only</text>
+
+  <!-- Arrows -->
+  <line x1="216" y1="156" x2="294" y2="156" stroke="#34d399" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="223" y="148" class="card-text">import once</text>
+
+  <line x1="246" y1="312" x2="294" y2="312" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="251" y="303" class="card-text">/ws</text>
+
+  <line x1="720" y1="144" x2="766" y2="144" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="720" y1="240" x2="766" y2="240" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="720" y1="336" x2="766" y2="336" stroke="#34d399" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="36" y="394" width="908" height="4" rx="2" fill="url(#accent)" opacity="0.7"/>
+</svg>
