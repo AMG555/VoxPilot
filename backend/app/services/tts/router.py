@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import inspect
 import logging
 from collections.abc import AsyncGenerator, AsyncIterator
@@ -47,6 +49,7 @@ from app.services.tts.engines import (
     KokoroEngine,
     OmniVoiceEngine,
     PiperEngine,
+    PocketMultilingualEngine,
     PocketTTSEngine,
     Qwen3TTSEngine,
 )
@@ -148,6 +151,7 @@ class TTSEngineRouter:
         self._fallback_mode = fallback_mode
         self._edge_tts_enabled = edge_tts_enabled
         self._remote_tts_enabled = remote_tts_enabled
+        self._local_synthesis_locks: dict[str, asyncio.Lock] = {}
 
     def configure(
         self,
@@ -156,6 +160,7 @@ class TTSEngineRouter:
         fallback_mode: Literal["language_fallback", "strict"] | None = None,
         edge_tts_enabled: bool | None = None,
         remote_tts_enabled: bool | None = None,
+        omnivoice_acknowledged: bool | None = None,
     ) -> None:
         if preferred_engine is not None:
             self._preferred_engine = preferred_engine
@@ -165,6 +170,11 @@ class TTSEngineRouter:
             self._edge_tts_enabled = edge_tts_enabled
         if remote_tts_enabled is not None:
             self._remote_tts_enabled = remote_tts_enabled
+        if omnivoice_acknowledged is not None:
+            engine = self._engines.get("omnivoice")
+            setter = getattr(engine, "set_restricted_acknowledged", None)
+            if setter is not None:
+                setter(omnivoice_acknowledged)
 
     @property
     def fallback_mode(self) -> str:
@@ -570,19 +580,15 @@ class TTSEngineRouter:
             )
         return engine
 
-    async def synthesize_resolved(
+    async def _stream_engine(
         self,
+        engine: TTSEngine,
         text: str,
         *,
         resolution: TTSResolution,
         profile: VoiceProfileRecord | None,
-        rate: float = 1.0,
+        rate: float,
     ) -> AsyncGenerator[AudioChunk, None]:
-        engine = self._engines.get(resolution.engine_id)
-        if engine is None:
-            raise TTSEngineUnavailableError(
-                f"Resolved TTS engine '{resolution.engine_id}' is not registered"
-            )
         synthesis_profile = profile if resolution.mode == "clone" else None
         kwargs: dict[str, Any] = {
             "voice_id": resolution.resolved_voice_id,
@@ -596,19 +602,85 @@ class TTSEngineRouter:
         )
         if not accepts_kwargs:
             kwargs = {k: v for k, v in kwargs.items() if k in params or k == "text"}
-        async for chunk in engine.synthesize_stream(text, **kwargs):
-            yield chunk
+        stream = engine.synthesize_stream(text, **kwargs)
+        try:
+            async for chunk in stream:
+                yield chunk
+        finally:
+            close = getattr(stream, "aclose", None)
+            if callable(close):
+                await close()
 
-    async def prewarm_resolution(self, resolution: TTSResolution) -> None:
-        """Warm a pooled remote TTS connection while the LLM is still thinking."""
+    async def synthesize_resolved(
+        self,
+        text: str,
+        *,
+        resolution: TTSResolution,
+        profile: VoiceProfileRecord | None,
+        rate: float = 1.0,
+    ) -> AsyncGenerator[AudioChunk, None]:
+        engine = self._engines.get(resolution.engine_id)
+        if engine is None:
+            raise TTSEngineUnavailableError(
+                f"Resolved TTS engine '{resolution.engine_id}' is not registered"
+            )
+        # Local engines hold model weights in-process and many (CUDA/ONNX/zero-shot)
+        # are not safe for concurrent calls. Serialize local synthesis per engine so
+        # overlapping WS turns and /api/tts requests cannot race or exhaust VRAM.
+        if not resolution.uses_network:
+            lock = self._local_synthesis_locks.setdefault(
+                resolution.engine_id, asyncio.Lock()
+            )
+            async with lock, contextlib.aclosing(
+                self._stream_engine(
+                    engine, text, resolution=resolution, profile=profile, rate=rate
+                )
+            ) as stream:
+                async for chunk in stream:
+                    yield chunk
+            return
+        async with contextlib.aclosing(
+            self._stream_engine(
+                engine, text, resolution=resolution, profile=profile, rate=rate
+            )
+        ) as stream:
+            async for chunk in stream:
+                yield chunk
+
+    def resolution_streams_audio(self, resolution: TTSResolution) -> bool:
+        """Whether the resolved engine yields incremental audio while synthesizing."""
+        engine = self._engines.get(resolution.engine_id)
+        if engine is None:
+            return True
+        return bool(_caps_for(engine).supports_streaming)
+
+    def resolution_supports_prewarm(self, resolution: TTSResolution) -> bool:
+        engine = self._engines.get(resolution.engine_id)
+        return callable(getattr(engine, "prewarm", None))
+
+    async def prewarm_resolution(
+        self,
+        resolution: TTSResolution,
+        profile: VoiceProfileRecord | None = None,
+    ) -> None:
+        """Warm remote pools or local clone weights before the first turn."""
         engine = self._engines.get(resolution.engine_id)
         prewarm = getattr(engine, "prewarm", None)
         if prewarm is None:
             return
         try:
-            await prewarm()
+            params = inspect.signature(prewarm).parameters
+            accepts_profile = "profile" in params or any(
+                p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+            )
+            if accepts_profile:
+                await prewarm(profile=profile)
+            else:
+                await prewarm()
+        except asyncio.CancelledError:
+            raise
         except Exception as exc:  # pragma: no cover - best-effort warmup
-            logger.debug("TTS prewarm failed for %s: %s", resolution.engine_id, exc)
+            logger.warning("TTS prewarm failed for %s: %s", resolution.engine_id, exc)
 
     async def aclose(self) -> None:
         for engine in self._engines.values():
@@ -635,10 +707,13 @@ class TTSEngineRouter:
             profile=profile,
             target_language=target,
         )
-        async for chunk in self.synthesize_resolved(
-            text, resolution=resolution, profile=profile, rate=rate
-        ):
-            yield chunk
+        async with contextlib.aclosing(
+            self.synthesize_resolved(
+                text, resolution=resolution, profile=profile, rate=rate
+            )
+        ) as stream:
+            async for chunk in stream:
+                yield chunk
 
 
 def build_default_tts_router(
@@ -666,6 +741,9 @@ def build_default_tts_router(
     )
     engines: dict[str, TTSEngine] = {
         "pocket-tts": PocketTTSEngine(cache=cache, models_dir=models_dir),
+        "pocket-tts-multilingual": PocketMultilingualEngine(
+            cache=cache, models_dir=models_dir
+        ),
         "chatterbox-nano": ChatterboxNanoEngine(
             device=hardware.tts_device, cache=cache, models_dir=models_dir
         ),

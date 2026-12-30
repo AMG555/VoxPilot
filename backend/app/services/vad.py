@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 from collections import deque
@@ -15,6 +16,16 @@ SAMPLE_RATE = 16000
 FRAME_MS = 32
 FRAME_SAMPLES = 512  # 32 ms @ 16 kHz
 FRAME_BYTES = FRAME_SAMPLES * 2
+# Official snakers4/silero-vad v5.1.2 silero_vad.onnx (MIT, 2,327,524 bytes).
+SILERO_VAD_V5_SHA256 = "2623a2953f6ff3d2c1e61740c6cdb7168133479b267dfef114a4a3cc5bdd788f"
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 @dataclass(slots=True)
@@ -71,7 +82,7 @@ class VoiceActivityDetector:
         *,
         threshold: float = 0.55,
         barge_threshold: float = 0.75,
-        silence_ms: int = 420,
+        silence_ms: int = 320,
         preroll_ms: int = 400,
         onset_frames: int = 3,
         barge_frames: int = 6,
@@ -91,6 +102,12 @@ class VoiceActivityDetector:
         self._scorer: _SileroOnnxScorer | None = None
         if use_silero and silero_model_path is not None and silero_model_path.is_file():
             try:
+                actual_sha256 = _file_sha256(silero_model_path)
+                if actual_sha256 != SILERO_VAD_V5_SHA256:
+                    raise ValueError(
+                        "unexpected SHA-256 "
+                        f"{actual_sha256} (expected pinned v5.1.2 {SILERO_VAD_V5_SHA256})"
+                    )
                 self._scorer = _SileroOnnxScorer(silero_model_path)
                 logger.info("Loaded Silero VAD ONNX from %s", silero_model_path)
             except Exception as exc:

@@ -9,7 +9,10 @@
       "cross_lingual": false,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["en-US", "ml-IN"],
+      "languages": [
+        "en-US",
+        "ml-IN"
+      ],
       "min_tier": "tier_1_minimal",
       "min_vram_mb": 0,
       "python_extra": "speech",
@@ -62,7 +65,17 @@
       "cross_lingual": false,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["en-US", "en-GB", "es", "fr", "hi", "it", "ja", "pt-BR", "zh-CN"],
+      "languages": [
+        "en-US",
+        "en-GB",
+        "es",
+        "fr",
+        "hi",
+        "it",
+        "ja",
+        "pt-BR",
+        "zh-CN"
+      ],
       "min_tier": "tier_2_standard",
       "min_vram_mb": 0,
       "python_extra": "speech",
@@ -99,7 +112,14 @@
       "cross_lingual": false,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["en-US", "fr-FR", "de-DE", "pt-BR", "it-IT", "es-ES"],
+      "languages": [
+        "en-US",
+        "fr-FR",
+        "de-DE",
+        "pt-BR",
+        "it-IT",
+        "es-ES"
+      ],
       "min_tier": "tier_2_standard",
       "min_vram_mb": 0,
       "python_extra": "cloning",
@@ -121,6 +141,59 @@
       "notes": "100M CPU-first engine for 6 European languages; ~6x realtime on CPU."
     },
     {
+      "id": "pocket-tts-multilingual",
+      "display_name": "Pocket TTS Multilingual",
+      "kind": "local",
+      "supports_cloning": true,
+      "cross_lingual": true,
+      "supports_streaming": true,
+      "requires_network": false,
+      "languages": [
+        "en-US",
+        "hi-IN",
+        "mr-IN",
+        "kn-IN",
+        "ta-IN",
+        "te-IN",
+        "ml-IN"
+      ],
+      "min_tier": "tier_2_standard",
+      "min_vram_mb": 0,
+      "python_extra": "cloning",
+      "python_module": "pocket_tts",
+      "license": "CC-BY-4.0 (weights); package license varies",
+      "restricted": false,
+      "requires_ack": false,
+      "weights": [
+        {
+          "id": "pocket-tts-multilingual-config",
+          "url": "https://huggingface.co/Thanushttk/pocket-tts-multilingual/resolve/80c7f2835138c62750d76a93d4333c5c5bb6a754/config.yaml",
+          "sha256": "80788a8610630185fc4d83769bdfac52c4c5ec39d46134726ee1f3599a48973b",
+          "size_mb": 0.01,
+          "dest": "config.yaml",
+          "gated": false
+        },
+        {
+          "id": "pocket-tts-multilingual-weights",
+          "url": "https://huggingface.co/Thanushttk/pocket-tts-multilingual/resolve/80c7f2835138c62750d76a93d4333c5c5bb6a754/model.safetensors",
+          "sha256": "0b30651a2efc229386076c85e241ded3059d9257652b86572a1a16e7550be09f",
+          "size_mb": 417.74,
+          "dest": "model.safetensors",
+          "gated": false
+        },
+        {
+          "id": "pocket-tts-multilingual-tokenizer",
+          "url": "https://huggingface.co/Thanushttk/pocket-tts-multilingual/resolve/80c7f2835138c62750d76a93d4333c5c5bb6a754/tokenizer.model",
+          "sha256": "7cdecfa73a9476e4ef7c009ceacfa1d461bbcbc23b185113879855cde23be9cf",
+          "size_mb": 0.3,
+          "dest": "tokenizer.model",
+          "gated": false
+        }
+      ],
+      "manual_install_reason": null,
+      "notes": "Community 6-layer multilingual Pocket TTS finetune (CPU, 7 languages incl. Malayalam/Hindi/Tamil/Telugu/Kannada/Marathi). Streaming with ~0.25 s first chunk on CPU; Malayalam quality is weaker than high-resource languages. Uses the pocket-tts runtime."
+    },
+    {
       "id": "chatterbox-nano",
       "display_name": "Chatterbox Nano",
       "kind": "local",
@@ -128,7 +201,10 @@
       "cross_lingual": false,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["en-US", "en-GB"],
+      "languages": [
+        "en-US",
+        "en-GB"
+      ],
       "min_tier": "tier_2_standard",
       "min_vram_mb": 0,
       "python_extra": "cloning",
@@ -165,7 +241,10 @@
       "cross_lingual": false,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["en-US", "en-GB"],
+      "languages": [
+        "en-US",
+        "en-GB"
+      ],
       "min_tier": "tier_3_pro",
       "min_vram_mb": 4096,
       "python_extra": "cloning",
@@ -202,7 +281,31 @@
       "cross_lingual": true,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["ar-SA", "da-DK", "de-DE", "el-GR", "en-US", "es-ES", "fi-FI", "fr-FR", "he-IL", "hi-IN", "it-IT", "ja-JP", "ko-KR", "ms-MY", "nl-NL", "no-NO", "pl-PL", "pt-BR", "ru-RU", "sv-SE", "sw-KE", "tr-TR", "zh-CN"],
+      "languages": [
+        "ar-SA",
+        "da-DK",
+        "de-DE",
+        "el-GR",
+        "en-US",
+        "es-ES",
+        "fi-FI",
+        "fr-FR",
+        "he-IL",
+        "hi-IN",
+        "it-IT",
+        "ja-JP",
+        "ko-KR",
+        "ms-MY",
+        "nl-NL",
+        "no-NO",
+        "pl-PL",
+        "pt-BR",
+        "ru-RU",
+        "sv-SE",
+        "sw-KE",
+        "tr-TR",
+        "zh-CN"
+      ],
       "min_tier": "tier_3_pro",
       "min_vram_mb": 4096,
       "python_extra": "cloning",
@@ -240,7 +343,18 @@
       "cross_lingual": true,
       "supports_streaming": true,
       "requires_network": false,
-      "languages": ["zh-CN", "en-US", "ja-JP", "ko-KR", "de-DE", "fr-FR", "ru-RU", "pt-BR", "es-ES", "it-IT"],
+      "languages": [
+        "zh-CN",
+        "en-US",
+        "ja-JP",
+        "ko-KR",
+        "de-DE",
+        "fr-FR",
+        "ru-RU",
+        "pt-BR",
+        "es-ES",
+        "it-IT"
+      ],
       "min_tier": "tier_3_pro",
       "min_vram_mb": 4096,
       "python_extra": "cloning",
@@ -277,7 +391,19 @@
       "cross_lingual": true,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["as-IN", "bn-IN", "gu-IN", "hi-IN", "kn-IN", "ml-IN", "mr-IN", "or-IN", "pa-IN", "ta-IN", "te-IN"],
+      "languages": [
+        "as-IN",
+        "bn-IN",
+        "gu-IN",
+        "hi-IN",
+        "kn-IN",
+        "ml-IN",
+        "mr-IN",
+        "or-IN",
+        "pa-IN",
+        "ta-IN",
+        "te-IN"
+      ],
       "min_tier": "tier_3_pro",
       "min_vram_mb": 4096,
       "python_extra": "cloning",
@@ -306,8 +432,10 @@
       "cross_lingual": true,
       "supports_streaming": false,
       "requires_network": false,
-      "languages": ["*"],
-      "min_tier": "tier_4_enterprise",
+      "languages": [
+        "*"
+      ],
+      "min_tier": "tier_3_pro",
       "min_vram_mb": 4096,
       "python_extra": "cloning",
       "python_module": "omnivoice",
@@ -330,10 +458,58 @@
           "size_mb": 768,
           "dest": "audio_tokenizer/model.safetensors",
           "gated": false
+        },
+        {
+          "id": "omnivoice-config",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/config.json",
+          "sha256": "5e359117e13b420c5e0c925d4aba650d624767131f1d1746928f8b850d5dc372",
+          "size_mb": 0.01,
+          "dest": "config.json",
+          "gated": false
+        },
+        {
+          "id": "omnivoice-tokenizer",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/tokenizer.json",
+          "sha256": "408f669b7e2b045fdf54201d815bd364e6667dbd845115da81239c40bc6dcfd1",
+          "size_mb": 10.9,
+          "dest": "tokenizer.json",
+          "gated": false
+        },
+        {
+          "id": "omnivoice-tokenizer-config",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/tokenizer_config.json",
+          "sha256": "49f78845596a82bf15c83673794bdf9f76f812b11f60ab6a2239d9be65b00676",
+          "size_mb": 0.01,
+          "dest": "tokenizer_config.json",
+          "gated": false
+        },
+        {
+          "id": "omnivoice-chat-template",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/chat_template.jinja",
+          "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+          "size_mb": 0.01,
+          "dest": "chat_template.jinja",
+          "gated": false
+        },
+        {
+          "id": "omnivoice-audio-tokenizer-config",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/audio_tokenizer/config.json",
+          "sha256": "eefb20806f7104e77c9a5277c9df0f9bb8826b08eb1d4e8ab2b9829b6ef9fac1",
+          "size_mb": 0.01,
+          "dest": "audio_tokenizer/config.json",
+          "gated": false
+        },
+        {
+          "id": "omnivoice-audio-tokenizer-preprocessor",
+          "url": "https://huggingface.co/k2-fsa/OmniVoice/resolve/main/audio_tokenizer/preprocessor_config.json",
+          "sha256": "ae61eea88558608ee2fa86d2aec9fce8d99a5ff75d09cb7651ccce21ae1d9084",
+          "size_mb": 0.01,
+          "dest": "audio_tokenizer/preprocessor_config.json",
+          "gated": false
         }
       ],
       "manual_install_reason": null,
-      "notes": "Broadest multilingual cloning (600+ languages, wildcard language support). Weights are CC-BY-NC restricted; explicit acknowledgment required. Opt-in only, never bundled."
+      "notes": "Broadest multilingual cloning (600+ languages, wildcard language support). Runs on CUDA GPUs with 4 GB+ VRAM (audio tokenizer offloads to CPU on 4 GB cards). Weights are CC-BY-NC restricted; explicit acknowledgment required. Opt-in only, never bundled."
     },
     {
       "id": "edge-tts",
@@ -343,7 +519,29 @@
       "cross_lingual": false,
       "supports_streaming": true,
       "requires_network": true,
-      "languages": ["en-US", "en-GB", "en-IN", "ml-IN", "hi-IN", "ta-IN", "te-IN", "kn-IN", "bn-IN", "mr-IN", "gu-IN", "ur-IN", "de-DE", "fr-FR", "es-ES", "ja-JP", "zh-CN", "zh-HK", "ko-KR", "pt-BR", "ar-EG"],
+      "languages": [
+        "en-US",
+        "en-GB",
+        "en-IN",
+        "ml-IN",
+        "hi-IN",
+        "ta-IN",
+        "te-IN",
+        "kn-IN",
+        "bn-IN",
+        "mr-IN",
+        "gu-IN",
+        "ur-IN",
+        "de-DE",
+        "fr-FR",
+        "es-ES",
+        "ja-JP",
+        "zh-CN",
+        "zh-HK",
+        "ko-KR",
+        "pt-BR",
+        "ar-EG"
+      ],
       "min_tier": "tier_1_minimal",
       "min_vram_mb": 0,
       "python_extra": "edge",
@@ -363,7 +561,9 @@
       "cross_lingual": false,
       "supports_streaming": false,
       "requires_network": true,
-      "languages": ["*"],
+      "languages": [
+        "*"
+      ],
       "min_tier": "tier_1_minimal",
       "min_vram_mb": 0,
       "python_extra": null,

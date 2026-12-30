@@ -277,6 +277,7 @@ def detect_installed_engines() -> dict[str, bool]:
         "onnxruntime": "onnxruntime",
         "soundfile": "soundfile",
         "pocket-tts": "pocket_tts",
+        "pocket-tts-multilingual": "pocket_tts",
         "chatterbox-nano": "chatterbox",
         "chatterbox-turbo": "chatterbox",
         "chatterbox-multilingual": "chatterbox",

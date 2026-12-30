@@ -39,6 +39,7 @@ class _RealtimeSession:
     reply_task: asyncio.Task[None] | None = None
     stt_task: asyncio.Task[None] | None = None
     prewarm_task: asyncio.Task[None] | None = None
+    prewarm_key: str | None = None
     turn_timings: dict[str, float] = field(default_factory=dict)
     turn_changed: asyncio.Event = field(default_factory=asyncio.Event)
     turn_stt: dict[int, dict[str, Any]] = field(default_factory=dict)

@@ -11,20 +11,19 @@ from pydantic import ValidationError
 from app.auth import require_access_token
 from app.db.repositories import VoiceRepository
 from app.models.voice import VoiceListResponse, VoiceProfileOut, VoxPersonaBundle
-from app.services.language import normalize_language_tag, preview_greeting
+from app.services.language import preview_greeting
 from app.services.tts.base import (
     TTSEngineError,
     TTSEngineUnavailableError,
     VoiceFallbackBlockedError,
     pcm16_to_wav_bytes,
 )
-from app.services.tts.edge_voices import is_edge_voice_id
 from app.services.tts.router import TTSEngineRouter
+from app.services.tts.voice_requests import VoiceNotFoundError, resolve_voice_selection
 from app.services.voice_profiles import (
     PresetProtectedError,
     VoiceBundleError,
     delete_imported_voice,
-    find_preset,
     import_voxpersona_bundle,
     list_all_voices,
 )
@@ -167,40 +166,20 @@ async def preview_voice(
     """Synthesize and cache a short audio preview for any preset or .voxpersona voice."""
     runtime = request.app.state.runtime_settings
     repo = VoiceRepository(request.app.state.db.connection)
-    preset = find_preset(profile_id, edge_enabled=runtime.edge_tts_enabled)
-    record = None if preset is not None else await repo.get_profile(profile_id)
-    if record is None and preset is None:
-        if is_edge_voice_id(profile_id) and not runtime.edge_tts_enabled:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={
-                    "code": "VOICE_NOT_FOUND",
-                    "message": "Edge TTS is disabled; enable it in Settings first",
-                },
-            )
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "VOICE_NOT_FOUND", "message": f"Voice '{profile_id}' not found"},
-        )
-
-    clamped_rate = min(1.5, max(0.75, round(rate, 2)))
-    requested_language = normalize_language_tag(language) if language else ""
-    if not requested_language or requested_language == "und":
-        requested_language = (
-            record.language if record is not None else (preset.language if preset else "en-US")
-        )
-
     router_tts: TTSEngineRouter = request.app.state.tts_router
     try:
-        resolution = router_tts.resolve(
+        selection = await resolve_voice_selection(
             voice_id=profile_id,
-            profile=record,
-            target_language=requested_language,
-            preferred_engine=runtime.tts_preferred_engine,
-            fallback_mode=runtime.voice_fallback_mode,
-            edge_tts_enabled=runtime.edge_tts_enabled,
-            remote_tts_enabled=runtime.remote_tts_configured(),
+            language=language,
+            runtime=runtime,
+            repo=repo,
+            tts_router=router_tts,
         )
+    except VoiceNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
     except VoiceFallbackBlockedError as exc:
         logger.warning("Preview blocked for voice %s: %s", profile_id, exc)
         return JSONResponse(
@@ -214,6 +193,10 @@ async def preview_voice(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
+    resolution = selection.resolution
+    record = selection.record
+    preset = selection.preset
+    clamped_rate = min(1.5, max(0.75, round(rate, 2)))
     version_tag = record.created_at if record is not None else "preset"
     cache_key = (
         profile_id,

@@ -67,6 +67,66 @@ def _effective_directive(websocket: WebSocket, session: _RealtimeSession) -> str
     return str(getattr(runtime, "language_directive", "auto") or "auto")
 
 
+def _ensure_prewarm_task(
+    session: _RealtimeSession,
+    tts_router: TTSEngineRouter,
+    resolution: TTSResolution,
+    profile: Any,
+) -> None:
+    """Start (or reuse) a best-effort engine warmup for the selected voice."""
+    if not tts_router.resolution_supports_prewarm(resolution):
+        return
+    key = f"{resolution.engine_id}:{resolution.resolved_voice_id}:{resolution.language}"
+    if (
+        session.prewarm_key == key
+        and session.prewarm_task is not None
+        and not session.prewarm_task.done()
+    ):
+        return
+    if session.prewarm_task is not None and not session.prewarm_task.done():
+        session.prewarm_task.cancel()
+    session.prewarm_key = key
+    session.prewarm_task = asyncio.create_task(
+        tts_router.prewarm_resolution(resolution, profile)
+    )
+
+
+async def _schedule_prewarm(
+    websocket: WebSocket,
+    session: _RealtimeSession,
+    *,
+    language: str | None = None,
+) -> None:
+    """Resolve the active voice route and warm its engine before the first turn."""
+    if not session.speak:
+        return
+    tts_router: TTSEngineRouter = websocket.app.state.tts_router
+    runtime = websocket.app.state.runtime_settings
+    try:
+        voice_repo = VoiceRepository(websocket.app.state.db.connection)
+        profile = await voice_repo.get_profile(session.voice_id)
+        target_language = language
+        if target_language is None:
+            directive = _effective_directive(websocket, session)
+            if directive != "auto":
+                target_language = directive
+            elif session.last_language:
+                target_language = session.last_language
+        resolution = tts_router.resolve(
+            voice_id=session.voice_id,
+            profile=profile,
+            target_language=target_language,
+            preferred_engine=runtime.tts_preferred_engine,
+            fallback_mode=runtime.voice_fallback_mode,
+            edge_tts_enabled=runtime.edge_tts_enabled,
+            remote_tts_enabled=runtime.remote_tts_configured(),
+        )
+    except (VoiceFallbackBlockedError, TTSEngineUnavailableError) as exc:
+        logger.debug("TTS prewarm skipped for %s: %s", session.voice_id, exc)
+        return
+    _ensure_prewarm_task(session, tts_router, resolution, profile)
+
+
 async def _resolve_model_state(
     websocket: WebSocket, session: _RealtimeSession
 ) -> tuple[str | None, str | None]:
@@ -223,12 +283,7 @@ async def _run_assistant_turn(
             session.turn_routes[turn_id] = (resolution, profile)
             voice_route_payload = resolution.to_route_payload(turn_id)
             await websocket.send_json(voice_route_payload)
-            if resolution.engine_id == "edge-tts" and (
-                session.prewarm_task is None or session.prewarm_task.done()
-            ):
-                session.prewarm_task = asyncio.create_task(
-                    tts_router.prewarm_resolution(resolution)
-                )
+            _ensure_prewarm_task(session, tts_router, resolution, profile)
 
     turn_ephemeral = list(ephemeral_frames or [])
     turn_frame_source = ephemeral_frame_source
@@ -294,6 +349,10 @@ async def _run_assistant_turn(
         payload.setdefault("type", "notice")
         await websocket.send_json(payload)
 
+    eager_speech_chunks = (
+        resolution is None
+        or websocket.app.state.tts_router.resolution_streams_audio(resolution)
+    )
     try:
         result = await orchestrator.run_turn(
             repo=repo,
@@ -310,6 +369,7 @@ async def _run_assistant_turn(
             llm_registry=registry,
             voice_route=voice_route_payload,
             ephemeral_frames=turn_ephemeral or None,
+            eager_speech_chunks=eager_speech_chunks,
         )
         if turn_id != session.turn_id:
             return
@@ -415,6 +475,14 @@ async def _start_turn(
     ephemeral_frames: list[dict[str, Any]] | None = None,
     ephemeral_frame_source: str | None = None,
 ) -> None:
+    prev_turn = session.turn_id
+    superseded_active = (
+        (session.reply_task is not None and not session.reply_task.done())
+        or session.assistant_speaking
+        or not tts_queue.empty()
+    )
+    if prev_turn > 0 and superseded_active:
+        await websocket.send_json({"type": "interrupted", "turn_id": prev_turn})
     await _cancel_reply(session)
     await _drain_queue(tts_queue)
     session.assistant_speaking = False
@@ -922,6 +990,7 @@ async def realtime_ws(websocket: WebSocket) -> None:
                 if cleared_live_frame:
                     await websocket.send_json({"type": "live_frame_cleared"})
                 await websocket.send_json(await _session_snapshot(websocket, session))
+                await _schedule_prewarm(websocket, session)
             elif msg_type == "set_config":
                 had_live_frame = session.live_frame is not None
                 try:
@@ -933,6 +1002,7 @@ async def realtime_ws(websocket: WebSocket) -> None:
                     await _send_error(websocket, "INVALID_CONFIG", str(exc))
                     continue
                 await websocket.send_json(config_msg)
+                await _schedule_prewarm(websocket, session)
                 if had_live_frame:
                     sel = await _resolve_active_model_selection(websocket, session)
                     if sel is None or sel.model.supports_vision is not True:

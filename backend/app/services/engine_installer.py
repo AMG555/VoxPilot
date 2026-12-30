@@ -396,7 +396,11 @@ class EngineInstaller:
             await self._cleanup_job_tmp(job_id)
 
     def runtime_engine_payloads(
-        self, *, edge_tts_enabled: bool, remote_tts_enabled: bool
+        self,
+        *,
+        edge_tts_enabled: bool,
+        remote_tts_enabled: bool,
+        restricted_acknowledged: set[str] | None = None,
     ) -> list[dict[str, Any]]:
         from app.services.engine_catalog import runtime_engine_payloads
 
@@ -405,4 +409,5 @@ class EngineInstaller:
             self._models_dir,
             edge_tts_enabled=edge_tts_enabled,
             remote_tts_enabled=remote_tts_enabled,
+            restricted_acknowledged=restricted_acknowledged,
         )

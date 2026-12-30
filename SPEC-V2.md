@@ -254,6 +254,7 @@ All routes require access-token auth (same middleware as `/api/voices`). Structu
 | `GET` | `/api/models` | — | `{"default": Selection, "models": [ModelOut]}` |
 | `PUT` | `/api/settings/llm` | `{"provider_id", "model_id"}` | `{"default": Selection}` |
 | `PATCH` | `/api/conversations/{id}` | `{title?, voice_id?, llm_provider_id?, llm_model?, language_directive?}` | updated conversation |
+| `POST` | `/api/tts` | `{text, voice_id?, language?, rate?, format?}` (`text` 1–4000 chars; `rate` 0.75–1.5; `format: "wav"`) | `audio/wav` mono PCM16 with route headers |
 
 `ProviderOut` example:
 
@@ -395,6 +396,7 @@ Capabilities are declared by the curated catalog (code/JSON) and exposed via `GE
 | `kokoro` | local | no | no | `en-US`, `en-GB`, `es`, `fr`, `hi`, `it`, `ja`, `pt-BR`, `zh-CN` (9 locales / 8 languages, 54 voices) | Tier 2+; CPU/GPU; Apache-2.0; 82M params, ~310 MB |
 | `piper` | local | no | no | per-voice locales from catalog; includes Malayalam `ml_IN` preset (`arjun` medium) | Tier 1+; CPU; ~60 MB/voice; Python runtime GPL-3.0-or-later / per-voice terms; no cloning |
 | `pocket-tts` | local | gated | no | `en`, `fr`, `de`, `pt`, `it`, `es` | Tier 2+; CPU; 100M params, ~219 MB/language; non-gated weights are preset-only; cloning requires gated `kyutai/pocket-tts` weights + HF auth; ~6x realtime CPU |
+| `pocket-tts-multilingual` | local | yes | no | 7 languages: `en-US`, `hi-IN`, `mr-IN`, `kn-IN`, `ta-IN`, `te-IN`, `ml-IN` | Tier 2+; CPU streaming; community 6-layer Pocket TTS finetune, ~418 MiB weights, CC-BY-4.0 weights; cross-lingual clone; lowest default Malayalam clone priority after IndicF5/OmniVoice; Malayalam quality weaker than high-resource languages |
 | `chatterbox-nano` | local | yes | no | `en` | Tier 2+; CPU; 110M params, MIT; ~3x realtime on 8 CPU cores; English only |
 | `chatterbox-turbo` | local | yes | no | `en` | Tier 3; 350M params, ~1.8–4 GB weights, 4 GB VRAM; MIT; English only; low-latency voice agents |
 | `chatterbox-multilingual` | local | yes | no | 23 languages: `ar`, `da`, `de`, `el`, `en`, `es`, `fi`, `fr`, `he`, `hi`, `it`, `ja`, `ko`, `ms`, `nl`, `no`, `pl`, `pt`, `ru`, `sv`, `sw`, `tr`, `zh` (no Malayalam/Tamil/Telugu/Kannada) | Tier 3; 500M params, ~2 GB weights, 4 GB VRAM; MIT; upstream archived Aug 2026 (no longer maintained) |
@@ -408,10 +410,11 @@ Capabilities are declared by the curated catalog (code/JSON) and exposed via `GE
 
 - **Qwen3-TTS is useful but not a Malayalam/Hindi/Arabic engine.** Its 0.6B Base checkpoint is the best permissive (Apache-2.0) lightweight clone engine for its 10 languages (Chinese, English, Japanese, Korean, German, French, Russian, Portuguese, Spanish, Italian): 2.5 GB total download, ~3–4 GB VRAM, 97 ms streaming, 3-second clone. It must never be advertised for Malayalam or other unsupported languages; router language matching prevents that.
 - **IndicF5 is the better permissive option for Malayalam and Indic cloning.** 351M params, 1.4 GB weights, MIT license, 11 Indian languages including Malayalam, Hindi, Bengali, Tamil, Telugu, Kannada, Gujarati, Marathi, Odia, Punjabi, Assamese. Gated HF terms require manual acceptance; GPU recommended. Quality/speed still need a benchmark against OmniVoice before claiming parity.
-- **OmniVoice is the broadest multilingual clone engine, but restricted.** 600+ languages, 3.3 GB download, ~4 GB VRAM, very fast on GPU, voice cloning + voice design. Model weights are CC-BY-NC (non-commercial); code is Apache-2.0. Keep it opt-in with explicit restricted-license acknowledgment; never bundle weights or make it the only Malayalam clone path.
+- **OmniVoice is the broadest multilingual clone engine, but restricted.** 600+ languages, 3.3 GB download, ~4 GB VRAM, very fast on GPU, voice cloning + voice design. Model weights are CC-BY-NC (non-commercial); code is Apache-2.0. Keep it opt-in with explicit restricted-license acknowledgment; never bundle weights or make it the only Malayalam clone path. For imported references longer than 10 s, the adapter derives a sentence-aligned 3-10 s conditioning slice (only when transcript sentences match long internal pauses 1:1, without modifying the stored profile or reference WAV) because upstream recommends 3-10 s prompts and long references slow every iterative decoding step.
 - **Chatterbox-Nano is the lightweight CPU clone option for English only.** 110M params, MIT, ~3x realtime on 8 CPU cores. Not useful for Malayalam/Hindi/Arabic; good for Tier 2 English voice agents.
 - **Chatterbox Multilingual covers Hindi/Arabic/Malay (23 languages) with MIT weights and 4 GB VRAM, but no Malayalam and upstream is archived (Aug 2026).** Keep as an opt-in engine with a maintenance warning; prefer IndicF5 for Indic languages and Qwen3-TTS for its 10 languages.
 - **Pocket TTS is the CPU-first multilingual preset/clone engine for 6 European languages** (en, fr, de, pt, it, es); non-gated weights are preset-only, cloning requires gated weights + HF auth. Not useful for Malayalam.
+- **Pocket TTS Multilingual is the CPU streaming clone option for Malayalam/Indic.** Community 6-layer Pocket TTS finetune (`Thanushttk/pocket-tts-multilingual`, pinned commit), ~418 MiB non-gated CC-BY-4.0 weights, 7 languages (`en-US`, `hi-IN`, `mr-IN`, `kn-IN`, `ta-IN`, `te-IN`, `ml-IN`), uses the `pocket-tts` runtime. Warm CPU first chunk is ~0.2–0.3 s and realtime factor ~0.75–0.8 on a Ryzen 5 4600H; cold first use loads the model + encodes the voice (~17 s). Malayalam is the weakest upstream language (model card WER ~23.7%), so keep it opt-in and below IndicF5/OmniVoice in default clone priority.
 - **Piper provides the local Malayalam preset fallback** (`ml_IN-arjun-medium`, ~60 MB) for Tier 1 machines and when no clone engine is installed; it cannot clone.
 - **Evaluated and deferred:** Supertonic 3 (99M ONNX, 31 languages, OpenRAIL-M weights, no Malayalam, no cloning; useful Tier 1 preset engine later), VoxCPM2 (Apache-2.0 but 8 GB VRAM and heavy), F5-TTS v1 (CC-BY-NC), KittenTTS 2 (restricted, English), VoxForge Edge+DSP morph (approximation, not V2 core).
 - `piper-tts` is accepted as a catalog alias for `piper` (VoxForge naming compatibility).
@@ -423,7 +426,7 @@ Capabilities are declared by the curated catalog (code/JSON) and exposed via `GE
 
 - Edge TTS provides natural **preset** neural voices across ~130 locales, free, without an API key. It **cannot clone a voice**.
 - VoxForge's Edge + DSP morph path is an approximation with lower identity fidelity than neural zero-shot cloning. VoxPilot V2 therefore sets `supports_cloning = false` for `edge-tts` and never passes `.voxpersona` reference audio to it.
-- Cloned profiles only use neural cloning engines (`indicf5`, `qwen3-tts`, `omnivoice`, `chatterbox-*`, `pocket-tts`) when compatible and installed. If none is available, VoxPilot falls back to a locale/gender-matched preset (Piper for Malayalam, Kokoro for Hindi/European, Edge TTS if enabled, otherwise remote TTS) and clearly labels the turn as a fallback. Users who require exact clone identity set `voice_fallback_mode = "strict"` and install a compatible cloning engine.
+- Cloned profiles only use neural cloning engines (`indicf5`, `qwen3-tts`, `omnivoice`, `chatterbox-*`, `pocket-tts`, `pocket-tts-multilingual`) when compatible and installed. If none is available, VoxPilot falls back to a locale/gender-matched preset (Piper for Malayalam, Kokoro for Hindi/European, Edge TTS if enabled, otherwise remote TTS) and clearly labels the turn as a fallback. Users who require exact clone identity set `voice_fallback_mode = "strict"` and install a compatible cloning engine.
 
 ### Recommended Engine Stack by Tier
 
@@ -501,6 +504,24 @@ class TTSResolution:
 - Response headers: `X-VoxPilot-Engine`, `X-VoxPilot-Voice-Mode`, `X-VoxPilot-Fallback-Reason` (when fallback), `X-VoxPilot-Language`.
 - Strict block → `503` JSON `{"code": "VOICE_FALLBACK_BLOCKED", "message": "..."}`.
 - Preview sample text uses the target language when known (a small per-language greeting table, fallback to voice name + neutral phrase).
+
+### Arbitrary-Text TTS Endpoint (`POST /api/tts`)
+
+```json
+{
+  "text": "നമസ്കാരം, ഇത് ഒരു നറേഷൻ ആണ്.",
+  "voice_id": "qwen3-cloned-...",
+  "language": "ml-IN",
+  "rate": 1.0,
+  "format": "wav"
+}
+```
+
+- `voice_id` defaults to the runtime default voice; `language` defaults to the voice's language; `rate` is bounded `0.75–1.5`; `text` is trimmed and capped at 4000 characters; only mono 16-bit PCM WAV is returned (`format: "mp3"` is rejected `422`). Unknown body fields are rejected.
+- Uses the shared voice lookup and router resolution from the preview endpoint, so clone routing, strict-mode blocking (`503 VOICE_FALLBACK_BLOCKED`), fallback disclosure, and Edge/remote consent toggles apply identically. Cloned reference audio is passed only to local clone engines; preset/remote fallback receives text only.
+- Response is `audio/wav` with `Cache-Control: no-store` (arbitrary text is not cached). Headers: `X-VoxPilot-Requested-Voice`, `X-VoxPilot-Resolved-Voice`, `X-VoxPilot-Engine`, `X-VoxPilot-Voice-Mode`, `X-VoxPilot-Language`, `X-VoxPilot-Uses-Network`, `X-VoxPilot-Audio-Seconds`, and `X-VoxPilot-Fallback-Reason` when fallback occurred. `Content-Disposition: inline; filename="voxpilot-tts.wav"`.
+- Error responses use structured `{"detail": {"code", "message"}}`: `404 VOICE_NOT_FOUND`, `503 VOICE_FALLBACK_BLOCKED`, `503 TTS_UNAVAILABLE`, `503 TTS_SYNTHESIS_FAILED`, `503 TTS_EMPTY_AUDIO`, `422` validation errors.
+- Local engine synthesis is serialized per engine in the router so concurrent WS turns and `/api/tts` calls cannot race model weights or exhaust VRAM on 4 GB GPUs.
 
 ### Engine Adapter Contract
 
@@ -624,7 +645,8 @@ State rule: server state lives in RTK Query; UI-only state (open modals, draft f
 ### Voice Library
 
 - Groups: **Cloned Voices** (badge `Clone ready` or `Fallback only`, language tag, description, preview/delete), **Built-in Local Presets**, **Edge Voices** (only when enabled, grouped/filterable by locale), **Remote Presets** (when enabled).
-- Preview sends `language` (current language pill/directive or voice language); reads `X-VoxPilot-Voice-Mode`/`X-VoxPilot-Fallback-Reason` and displays a non-blocking notice when fallback audio was played.
+- **Text to Speech Studio** inside Voice Library: textarea (max 4000 chars), synthesis language (voice language or BCP-47), rate `0.75x–1.5x`, Generate button, inline Play/Pause, WAV download, and visible route metadata (clone/preset/fallback, engine, language, duration, on-device vs network, fallback reason warning).
+- Preview and Studio use `language` (current language pill/directive or voice language); reads route headers and displays a non-blocking notice when fallback audio was generated.
 - Import flow unchanged (`.voxpersona` canonical/legacy); import errors show structured message.
 
 ### Chat & Voice Mode
@@ -636,7 +658,7 @@ State rule: server state lives in RTK Query; UI-only state (open modals, draft f
 ### RTK Query Endpoints (new/changed)
 
 - Tags: `Provider`, `Model`, `Engine`, `EngineJob`, `Settings`, `Conversation`, `Voice`, `System`.
-- Queries/mutations: `getProviders`, `createProvider`, `updateProvider`, `deleteProvider`, `testProvider`, `refreshProviderModels`, `addManualModel`, `updateModel`, `getModels`, `setDefaultModel`, `getSettings`, `updateSettings`, `getEngines`, `installEngine`, `getEngineJob` (polling interval 1000 ms while active), `cancelEngineJob`, `updateConversation` (PATCH), existing voice/conversation/system endpoints.
+- Queries/mutations: `getProviders`, `createProvider`, `updateProvider`, `deleteProvider`, `testProvider`, `refreshProviderModels`, `addManualModel`, `updateModel`, `getModels`, `setDefaultModel`, `getSettings`, `updateSettings`, `getEngines`, `installEngine`, `getEngineJob` (polling interval 1000 ms while active), `cancelEngineJob`, `updateConversation` (PATCH), `synthesizeSpeech` (`POST /api/tts` blob + route headers), existing voice/conversation/system endpoints.
 - Update `frontend/src/types/voxpilot.ts` and `frontend/src/app/api.ts` together; keep strict TypeScript.
 
 ---
@@ -651,7 +673,9 @@ State rule: server state lives in RTK Query; UI-only state (open modals, draft f
 | `INVALID_CONFIG` | WS `error` | Bad `set_config` model/provider/language |
 | `MODEL_TOOLS_UNSUPPORTED` | WS `notice` | Model lacks tool calling; turn retried without tools |
 | `VOICE_FALLBACK_BLOCKED` | WS `error` / preview 503 | Strict mode and no compatible engine for requested voice/language |
-| `TTS_UNAVAILABLE` | WS `notice` / `error` | No TTS engine can speak the turn; text still shown |
+| `TTS_UNAVAILABLE` | WS `notice` / `error`, HTTP 503 | No TTS engine can speak the turn; text still shown |
+| `TTS_SYNTHESIS_FAILED` / `TTS_EMPTY_AUDIO` | WS `notice`, `/api/tts` 503 | Engine raised at synthesis time or returned zero audio |
+| `VOICE_NOT_FOUND` | `/api/tts` 404 | Requested voice id is unknown or its provider is disabled |
 | `STT_REMOTE_RESCUE_FAILED` | WS `notice` | Remote rescue failed; local result kept when available |
 | `STT_UNAVAILABLE` | WS `error` | Local STT unavailable and remote rescue off/failed |
 | `ENGINE_ALREADY_INSTALLED`, `ENGINE_JOB_ACTIVE`, `HARDWARE_UNSUPPORTED`, `RESTRICTED_LICENSE_NOT_ACCEPTED`, `CHECKSUM_MISMATCH`, `DISK_SPACE_INSUFFICIENT` | HTTP / job error | Installer validation/failure |

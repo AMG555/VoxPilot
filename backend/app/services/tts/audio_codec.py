@@ -16,7 +16,7 @@ def float_to_pcm16(samples: np.ndarray) -> bytes:
     peak = float(np.max(np.abs(arr)))
     if peak > 1.0:
         arr = arr / peak
-    return np.clip(arr * 32767.0, -32768, 32767).astype(np.int16).tobytes()
+    return bytes(np.clip(arr * 32767.0, -32768, 32767).astype(np.int16).tobytes())
 
 
 def resample_linear(samples: np.ndarray, src_rate: int, dst_rate: int) -> np.ndarray:
