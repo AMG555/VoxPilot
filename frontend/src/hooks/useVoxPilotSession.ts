@@ -11,6 +11,8 @@ import {
   applySessionConfig,
   clearPendingAttachments,
   clearStreaming,
+  clearVoiceNotices,
+  dismissNoticesByCode,
   finalizeAssistantMessage,
   pushNotice,
   setActiveConversation,
@@ -37,8 +39,8 @@ import {
   setLiveLanguage,
   setLiveUserCaption,
   setMicLevel,
+  setMuted,
   setSpeakerLevel,
-  toggleMuted,
 } from '../features/voiceCall/voiceCallSlice';
 import { useWakeLock } from './useWakeLock';
 
@@ -118,6 +120,7 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
 
   const handleServerEvent = useCallback(
     (event: ServerWsEvent) => {
+      const previousTurnId = latestTurnIdRef.current;
       const eventTurnId = 'turn_id' in event ? event.turn_id : undefined;
       if (typeof eventTurnId === 'number') {
         latestTurnIdRef.current = Math.max(latestTurnIdRef.current, eventTurnId);
@@ -157,6 +160,11 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
           dispatch(setCallStatus({ status: event.state, detail: event.detail }));
           break;
         case 'transcript':
+          if (typeof eventTurnId === 'number' && eventTurnId > previousTurnId && previousTurnId > 0) {
+            playbackRef.current?.stopImmediate();
+            playbackRef.current?.blockTurnsUpTo(previousTurnId);
+            dispatch(clearStreaming());
+          }
           dispatch(
             appendUserMessage({
               id: event.message_id,
@@ -213,14 +221,28 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
             liveCaptureRef.current?.stop();
             dispatch(stopLiveShareAction());
           }
-          dispatch(pushNotice({ level: event.level, message: event.message }));
+          dispatch(
+            pushNotice({
+              level: event.level,
+              message: event.message,
+              scope: callOpenRef.current ? 'voice' : 'chat',
+              code: event.code,
+            }),
+          );
           break;
         case 'error':
           if (event.code === 'SCREEN_SHARE_UNSUPPORTED') {
             liveCaptureRef.current?.stop();
             dispatch(stopLiveShareAction());
           }
-          dispatch(pushNotice({ level: 'error', message: event.message }));
+          dispatch(
+            pushNotice({
+              level: 'error',
+              message: event.message,
+              scope: callOpenRef.current ? 'voice' : 'chat',
+              code: event.code,
+            }),
+          );
           dispatch(clearStreaming());
           break;
         default:
@@ -392,7 +414,13 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
         const message =
           err instanceof Error ? err.message : 'Could not start live capture.';
         dispatch(setLiveError(message));
-        dispatch(pushNotice({ level: 'error', message }));
+        dispatch(
+          pushNotice({
+            level: 'error',
+            message,
+            scope: callOpenRef.current ? 'voice' : 'chat',
+          }),
+        );
       }
     },
     [dispatch, liveVisionAllowed],
@@ -438,15 +466,11 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
     dispatch(clearStreaming());
   }, [dispatch]);
 
-  const startVoiceCall = useCallback(async () => {
-    dispatch(openCall());
+  const startMicCapture = useCallback(async (): Promise<boolean> => {
+    const mic = micRef.current;
+    if (!mic) return false;
     try {
-      await playbackRef.current?.unlock();
-    } catch {
-      /* Audio playback will retry on next interaction if blocked. */
-    }
-    try {
-      await micRef.current?.start({
+      await mic.start({
         onFrame: (pcm16, rms) => {
           if (mutedRef.current) return;
           wsRef.current?.sendAudioFrame(pcm16);
@@ -457,9 +481,63 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
           }
         },
         onError: (message) => {
-          dispatch(pushNotice({ level: 'error', message }));
+          dispatch(
+            pushNotice({
+              level: 'error',
+              message,
+              scope: 'voice',
+              code: 'MIC_UNAVAILABLE',
+            }),
+          );
         },
       });
+      dispatch(dismissNoticesByCode('MIC_UNAVAILABLE'));
+      return true;
+    } catch {
+      return false;
+    }
+  }, [dispatch]);
+
+  const startVoiceCall = useCallback(async () => {
+    dispatch(openCall());
+    dispatch(clearVoiceNotices());
+    try {
+      await playbackRef.current?.unlock();
+    } catch {
+      /* Audio playback will retry on next interaction if blocked. */
+    }
+    const micStarted = await startMicCapture();
+    if (!micStarted) {
+      dispatch(setMuted(true));
+    }
+    wsRef.current?.sendJson({
+      type: 'set_config',
+      voice_id: chat.selectedVoiceId,
+      rate: chat.rate,
+      web_search: chat.webSearchEnabled,
+      speak: true,
+    });
+  }, [
+    chat.rate,
+    chat.selectedVoiceId,
+    chat.webSearchEnabled,
+    dispatch,
+    startMicCapture,
+  ]);
+
+  const toggleVoiceMute = useCallback(async () => {
+    if (!mutedRef.current) {
+      dispatch(setMuted(true));
+      return;
+    }
+    const mic = micRef.current;
+    if (mic?.isRunning) {
+      dispatch(setMuted(false));
+      return;
+    }
+    const micStarted = await startMicCapture();
+    if (micStarted) {
+      dispatch(setMuted(false));
       wsRef.current?.sendJson({
         type: 'set_config',
         voice_id: chat.selectedVoiceId,
@@ -467,19 +545,21 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
         web_search: chat.webSearchEnabled,
         speak: true,
       });
-    } catch {
-      // Keep Voice Orb overlay open in muted state when mic is denied or absent.
-      if (!mutedRef.current) {
-        dispatch(toggleMuted());
-      }
+    } else {
+      dispatch(setMuted(true));
     }
-  }, [chat.rate, chat.selectedVoiceId, chat.webSearchEnabled, dispatch]);
+  }, [chat.rate, chat.selectedVoiceId, chat.webSearchEnabled, dispatch, startMicCapture]);
 
   const endVoiceCall = useCallback(() => {
     micRef.current?.stop();
     playbackRef.current?.stopImmediate();
     playbackRef.current?.blockTurnsUpTo(latestTurnIdRef.current);
+    liveCaptureRef.current?.stop();
+    dispatch(stopLiveShareAction());
+    wsRef.current?.sendJson({ type: 'clear_live_frame' });
     wsRef.current?.sendJson({ type: 'interrupt' });
+    dispatch(setMuted(false));
+    dispatch(clearVoiceNotices());
     dispatch(closeCall());
   }, [dispatch]);
 
@@ -489,6 +569,7 @@ export function useVoxPilotSession(enabled: boolean, liveVisionAllowed = false) 
     interruptTurn,
     startVoiceCall,
     endVoiceCall,
+    toggleVoiceMute,
     startLiveShare,
     stopLiveShare,
     toggleLivePause,

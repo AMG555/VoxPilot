@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'VoxPilot',
         short_name: 'VoxPilot',
-        description: 'Self-hosted real-time conversational voice and chat AI agent',
+        description: 'Experimental self-hosted voice companion with cloned voices and chat',
         theme_color: '#0b0d10',
         background_color: '#0b0d10',
         display: 'standalone',
@@ -38,10 +38,21 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', '@reduxjs/toolkit', 'react-redux'],
-          markdown: ['react-markdown', 'remark-gfm'],
-          icons: ['lucide-react'],
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (!normalized.includes('/node_modules/')) return undefined;
+          if (
+            /\/node_modules\/(react|react-dom|scheduler|redux|react-redux|immer|reselect|use-sync-external-store)\//.test(
+              normalized,
+            ) ||
+            /\/node_modules\/@reduxjs\//.test(normalized)
+          ) {
+            return 'react-vendor';
+          }
+          if (/\/node_modules\/lucide-react\//.test(normalized)) {
+            return 'icons';
+          }
+          return undefined;
         },
       },
     },

@@ -38,6 +38,10 @@ const voiceCallSlice = createSlice({
     openCall(state) {
       state.callOpen = true;
       state.muted = false;
+      state.status = 'idle';
+      state.searchDetail = '';
+      state.micLevel = 0;
+      state.speakerLevel = 0;
       state.liveUserCaption = '';
       state.liveAssistantCaption = '';
       state.liveLanguage = '';
@@ -64,6 +68,10 @@ const voiceCallSlice = createSlice({
     },
     toggleMuted(state) {
       state.muted = !state.muted;
+      if (state.muted) state.micLevel = 0;
+    },
+    setMuted(state, action: PayloadAction<boolean>) {
+      state.muted = action.payload;
       if (state.muted) state.micLevel = 0;
     },
     toggleCaptions(state) {
@@ -104,6 +112,7 @@ export const {
   setConnectionStatus,
   setCallStatus,
   toggleMuted,
+  setMuted,
   toggleCaptions,
   setMicLevel,
   setSpeakerLevel,

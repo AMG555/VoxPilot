@@ -1,7 +1,7 @@
 export class AudioPlaybackManager {
   private context: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
-  private activeSources = new Set<AudioBufferSourceNode>();
+  private activeSources = new Map<AudioBufferSourceNode, number>();
   private scheduledEnd = 0;
   private minTurnId = 0;
   private levelCallback: ((level: number) => void) | null = null;
@@ -13,7 +13,7 @@ export class AudioPlaybackManager {
 
   async unlock(): Promise<void> {
     if (!this.context) {
-      this.context = new AudioContext();
+      this.context = new AudioContext({ latencyHint: 'interactive' });
       this.analyser = this.context.createAnalyser();
       this.analyser.fftSize = 256;
       this.analyser.connect(this.context.destination);
@@ -35,6 +35,8 @@ export class AudioPlaybackManager {
     // Server turn ids are authoritative and increase per turn. Drop frames at
     // or below an interrupted turn without advancing a speculative local id.
     if (turnId < this.minTurnId) return;
+    // A newer turn supersedes any still-playing audio from older turns.
+    this.stopTurnsBelow(turnId);
     this.minTurnId = turnId;
 
     const sampleCount = Math.floor(pcmBytes.byteLength / 2);
@@ -58,10 +60,10 @@ export class AudioPlaybackManager {
     src.connect(this.analyser);
 
     const now = this.context.currentTime;
-    const startAt = Math.max(now + 0.015, this.scheduledEnd);
+    const startAt = Math.max(now + 0.005, this.scheduledEnd);
     this.scheduledEnd = startAt + buffer.duration;
 
-    this.activeSources.add(src);
+    this.activeSources.set(src, turnId);
     src.onended = () => {
       this.activeSources.delete(src);
       src.disconnect();
@@ -69,8 +71,26 @@ export class AudioPlaybackManager {
     src.start(startAt);
   }
 
+  private stopTurnsBelow(turnId: number): void {
+    let stopped = false;
+    for (const [src, srcTurn] of this.activeSources) {
+      if (srcTurn >= turnId) continue;
+      this.activeSources.delete(src);
+      try {
+        src.stop();
+        src.disconnect();
+      } catch {
+        /* already stopped */
+      }
+      stopped = true;
+    }
+    if (stopped && this.activeSources.size === 0 && this.context) {
+      this.scheduledEnd = this.context.currentTime;
+    }
+  }
+
   stopImmediate(): void {
-    for (const src of this.activeSources) {
+    for (const src of this.activeSources.keys()) {
       try {
         src.stop();
         src.disconnect();
