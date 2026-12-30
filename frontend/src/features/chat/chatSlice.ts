@@ -331,13 +331,34 @@ const chatSlice = createSlice({
     },
     pushNotice(
       state,
-      action: PayloadAction<{ level: UiNotice['level']; message: string }>,
+      action: PayloadAction<{
+        level: UiNotice['level'];
+        message: string;
+        scope?: UiNotice['scope'];
+        code?: string;
+      }>,
     ) {
+      // Collapse repeated identical notices (e.g. tapping unmute repeatedly
+      // while microphone permission is still denied) instead of stacking.
+      const existing = state.notices.find((n) =>
+        action.payload.code
+          ? n.code === action.payload.code
+          : n.message === action.payload.message,
+      );
+      const remaining = existing
+        ? state.notices.filter((n) => n.id !== existing.id)
+        : state.notices;
       const id = `notice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      state.notices = [...state.notices.slice(-2), { id, ...action.payload }];
+      state.notices = [...remaining.slice(-2), { id, ...action.payload }];
     },
     dismissNotice(state, action: PayloadAction<string>) {
       state.notices = state.notices.filter((n) => n.id !== action.payload);
+    },
+    dismissNoticesByCode(state, action: PayloadAction<string>) {
+      state.notices = state.notices.filter((n) => n.code !== action.payload);
+    },
+    clearVoiceNotices(state) {
+      state.notices = state.notices.filter((n) => n.scope !== 'voice');
     },
   },
 });
@@ -373,6 +394,8 @@ export const {
   setLastMetrics,
   pushNotice,
   dismissNotice,
+  dismissNoticesByCode,
+  clearVoiceNotices,
 } = chatSlice.actions;
 
 export default chatSlice.reducer;

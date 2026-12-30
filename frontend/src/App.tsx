@@ -49,7 +49,7 @@ import {
 import { LanguagePill } from './features/language/LanguagePill';
 import { ModelPicker } from './features/models/ModelPicker';
 import { DayGroupedSidebar } from './features/sidebar/DayGroupedSidebar';
-import { toggleCaptions, toggleMuted } from './features/voiceCall/voiceCallSlice';
+import { toggleCaptions } from './features/voiceCall/voiceCallSlice';
 import { useVoxPilotSession } from './hooks/useVoxPilotSession';
 import { supportsLiveCamera, supportsScreenShare } from './vision/liveCaptureManager';
 
@@ -116,6 +116,7 @@ export default function App() {
     interruptTurn,
     startVoiceCall,
     endVoiceCall,
+    toggleVoiceMute,
     startLiveShare,
     stopLiveShare,
     toggleLivePause,
@@ -495,9 +496,13 @@ export default function App() {
                   </h1>
 
                   <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--vp-muted)]">
-                    Speak live in any imported{' '}
-                    <code className="text-sky-400">.voxpersona</code> voice or search the live
-                    web. Pick any model and language from the top bar.
+                    Talk with any imported{' '}
+                    <code className="text-sky-400">.voxpersona</code> voice or search the web.
+                    Pick any model and language from the top bar.
+                  </p>
+                  <p className="mt-2 max-w-lg text-xs leading-relaxed text-amber-200/80">
+                    Experimental: local cloned speech is not real-time and can take several seconds to
+                    tens of seconds per reply.
                   </p>
 
                   <div className="mt-8 border-t border-[var(--vp-border)] pt-4">
@@ -671,7 +676,7 @@ export default function App() {
             onStartCameraShare={() => void startLiveShare('camera')}
             onStopLiveShare={stopLiveShare}
             onToggleLivePause={toggleLivePause}
-            onToggleMute={() => dispatch(toggleMuted())}
+            onToggleMute={() => void toggleVoiceMute()}
             onToggleCaptions={() => dispatch(toggleCaptions())}
             onDismissFallback={() => dispatch(dismissFallbackRoute())}
             onDismissNotice={(id) => dispatch(dismissNotice(id))}

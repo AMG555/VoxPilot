@@ -88,11 +88,12 @@ export function VoiceOrbOverlay({
 
   if (!open) return null;
 
-  const statusText = muted
-    ? 'Microphone muted'
-    : connectionStatus !== 'connected'
+  const statusText =
+    connectionStatus !== 'connected'
       ? 'Connecting…'
-      : STATUS_LABELS[status];
+      : muted
+        ? 'Microphone muted'
+        : STATUS_LABELS[status];
 
   return (
     <div

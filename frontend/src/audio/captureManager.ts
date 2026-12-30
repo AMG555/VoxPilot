@@ -3,6 +3,33 @@ export interface CaptureCallbacks {
   onError: (message: string) => void;
 }
 
+/** Translate browser capture errors into actionable, non-technical copy. */
+export function friendlyMicError(error: unknown): string {
+  const name =
+    error && typeof error === 'object' && 'name' in error
+      ? String((error as { name?: unknown }).name ?? '')
+      : '';
+  switch (name) {
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+    case 'SecurityError':
+      return 'Microphone permission was denied. Allow microphone access in your browser, then tap the microphone button to try again.';
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return 'No microphone was found. Connect a microphone, then tap the microphone button to try again.';
+    case 'NotReadableError':
+    case 'TrackStartError':
+      return 'The microphone is busy or unavailable. Close other apps using it, then tap the microphone button to try again.';
+    case 'AbortError':
+      return 'Microphone capture was interrupted. Tap the microphone button to try again.';
+    default:
+      if (error instanceof Error && error.message.trim()) {
+        return error.message;
+      }
+      return 'Unable to start microphone capture. Check browser microphone permissions, then tap the microphone button to try again.';
+  }
+}
+
 export class MicCaptureManager {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
@@ -60,9 +87,7 @@ export class MicCaptureManager {
 
       this.running = true;
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to start microphone capture';
-      callbacks.onError(message);
+      callbacks.onError(friendlyMicError(error));
       this.stop();
       throw error;
     }
