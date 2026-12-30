@@ -79,6 +79,7 @@ VoxPilot probes CPU threads, RAM, and CUDA/MPS VRAM at startup (`HardwareProfile
   - `POST /api/voices/import` — imports `.voxpersona` JSON file (`multipart/form-data` or `application/json`).
   - `DELETE /api/voices/{id}` — deletes an imported profile and its audio directory (protects built-in presets).
   - `GET /api/voices/{id}/preview` — synthesizes (and LRU-caches) a short sample clip in the profile's language.
+  - `POST /api/tts` — synthesizes arbitrary text (up to 4000 characters) with any selected preset or imported clone voice and returns mono 16-bit PCM WAV plus route headers (`X-VoxPilot-Engine`, `X-VoxPilot-Voice-Mode`, `X-VoxPilot-Language`, `X-VoxPilot-Uses-Network`, `X-VoxPilot-Fallback-Reason`). Uses the same clone/fallback rules as chat; never silently substitutes a clone.
 
 ### 3.2 `audio-vad` & `speech-stt`
 - **Client Capture**: `AudioWorklet` captures mono 16 kHz float32/PCM16 frames (`32 ms` / `512` samples per frame) with browser `echoCancellation: true`, `noiseSuppression: true`, `autoGainControl: true`.
@@ -87,7 +88,7 @@ VoxPilot probes CPU threads, RAM, and CUDA/MPS VRAM at startup (`HardwareProfile
   - Maintains a `400 ms` pre-roll ring buffer so initial syllables are never clipped.
   - Triggers `speech_start` after `3` consecutive voiced frames (`~96 ms`).
   - While assistant is speaking (`assistant_speaking=True`), requires stricter sustained speech (`>= 6` frames / `~192 ms` above higher probability threshold `0.75`) to trigger **barge-in** (`interrupt`), preventing speaker echo bleed.
-  - Triggers `speech_end` after configurable silence tail (`420 ms` default via `VAD_SILENCE_MS`), immediately flushing utterance buffer into STT.
+  - Triggers `speech_end` after configurable silence tail (`320 ms` default via `VAD_SILENCE_MS`), immediately flushing utterance buffer into STT.
 - **STT Decoding**:
   - Decodes directly from in-memory `io.BytesIO` WAV/PCM buffer (no temp disk file).
   - Returns `Transcript(text, language, language_probability, avg_logprob, no_speech_prob, duration_s)`.

@@ -314,10 +314,13 @@ def build_runtime_engine_payload(
     python_installed: bool,
     weights_installed: bool,
     remote_enabled: bool,
+    restricted_acknowledged: bool = False,
 ) -> dict[str, Any]:
     compatible_hw = tier_rank(hardware_tier) >= tier_rank(spec.min_tier)
     if spec.min_vram_mb > 0 and vram_mb < spec.min_vram_mb:
         compatible_hw = False
+    requires_ack = bool(spec.requires_ack or spec.restricted)
+    ack_satisfied = not requires_ack or restricted_acknowledged
     if spec.kind == "remote":
         ready = remote_enabled and python_installed
         status = "ready" if ready else "remote_disabled"
@@ -330,6 +333,9 @@ def build_runtime_engine_payload(
     elif not compatible_hw:
         ready = False
         status = "not_supported"
+    elif not ack_satisfied:
+        ready = False
+        status = "restricted_ack_required"
     else:
         ready = True
         status = "ready"
@@ -339,12 +345,14 @@ def build_runtime_engine_payload(
         "compatible_with_hardware": compatible_hw,
         "python_package_installed": python_installed,
         "weights_installed": weights_installed,
+        "restricted_acknowledged": ack_satisfied,
         "ready": ready,
         "status": status,
         "missing_package": not python_installed,
         "weights_missing": spec.kind == "local" and not weights_installed,
         "remote_disabled": spec.kind == "remote" and not remote_enabled,
         "not_supported": spec.kind == "local" and not compatible_hw,
+        "restricted_ack_required": spec.kind == "local" and requires_ack and not ack_satisfied,
         "install_supported": spec.install_supported,
     }
 
@@ -393,8 +401,10 @@ def runtime_engine_payloads(
     *,
     edge_tts_enabled: bool,
     remote_tts_enabled: bool,
+    restricted_acknowledged: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     payloads: list[dict[str, Any]] = []
+    acknowledged = {item.strip().lower() for item in (restricted_acknowledged or set())}
     for spec in get_catalog().engines:
         pkg = python_package_installed(spec)
         weights = weights_installed(spec, models_dir)
@@ -409,6 +419,7 @@ def runtime_engine_payloads(
                 python_installed=pkg,
                 weights_installed=weights,
                 remote_enabled=enabled,
+                restricted_acknowledged=spec.id.lower() in acknowledged,
             )
         )
     return payloads

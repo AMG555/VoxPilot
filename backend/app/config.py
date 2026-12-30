@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     vad_barge_threshold: float = Field(
         default=0.75, validation_alias="VAD_BARGE_THRESHOLD"
     )
-    vad_silence_ms: int = Field(default=420, validation_alias="VAD_SILENCE_MS")
+    vad_silence_ms: int = Field(default=320, validation_alias="VAD_SILENCE_MS")
 
     # V2 runtime seeds (SQLite app_settings wins after first start)
     secret_key: str = Field(default="", validation_alias="VOXPILOT_SECRET_KEY")

@@ -4,7 +4,11 @@ import asyncio
 import contextlib
 import importlib.util
 import logging
-from collections.abc import AsyncIterator
+import re
+import shutil
+import tempfile
+import threading
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +22,11 @@ from app.services.engine_catalog import (
     weight_path_candidates,
     weights_installed,
 )
-from app.services.language import base_language
+from app.services.language import (
+    UND_LANGUAGE,
+    base_language,
+    normalize_language_tag,
+)
 from app.services.tts.audio_codec import float_to_pcm16
 from app.services.tts.base import (
     AudioChunk,
@@ -27,6 +35,11 @@ from app.services.tts.base import (
     TTSEngine,
     TTSEngineError,
     TTSEngineUnavailableError,
+)
+from app.services.tts.omnivoice_fast import OmniFastCancelled, OmniFastDecoder
+from app.services.tts.prompt_conditioning import (
+    ReferenceSegment,
+    select_reference_segment,
 )
 
 logger = logging.getLogger(__name__)
@@ -58,14 +71,33 @@ def _weights_ready(engine_id: str, models_dir: Path) -> bool:
 
 
 def _extract_audio_array(value: Any) -> np.ndarray:
-    if isinstance(value, tuple) and value:
+    if isinstance(value, (list, tuple)) and value:
         value = value[0]
-    if isinstance(value, list) and value:
-        value = value[0]
+    if isinstance(value, dict) and "tts_speech" in value:
+        value = value["tts_speech"]
     if hasattr(value, "detach"):
         value = value.detach().cpu().numpy()
-    arr = np.asarray(value, dtype=np.float32)
-    return arr.reshape(-1)
+    arr = np.asarray(value, dtype=np.float32).reshape(-1)
+    if arr.size == 0:
+        return arr
+    return np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
+
+
+def _level_clone_audio(
+    arr: np.ndarray, *, target_rms: float = 0.09, peak_ceiling: float = 0.95
+) -> np.ndarray:
+    """Raise quiet local-clone output to playback loudness without clipping."""
+    if arr.size == 0:
+        return arr
+    x = arr.astype(np.float32, copy=True)
+    x -= float(np.mean(x, dtype=np.float64))
+    rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2)))
+    if rms > 1e-6:
+        x *= target_rms / rms
+    peak = float(np.max(np.abs(x)))
+    if peak > peak_ceiling:
+        x *= peak_ceiling / peak
+    return x
 
 
 class PocketTTSEngine(TTSEngine):
@@ -124,6 +156,455 @@ class PocketTTSEngine(TTSEngine):
             raise TTSEngineUnavailableError("pocket-tts package or cloning weights not installed")
         pcm16, sr = await asyncio.to_thread(self._synth_sync, text, profile)
         yield AudioChunk(pcm16=pcm16, sample_rate=sr)
+
+
+_POCKET_LOCAL_PATH_KEYS = frozenset(
+    {"weights_path", "weights_path_without_voice_cloning", "tokenizer_path"}
+)
+_POCKET_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?\u2026\u0964])\s+")
+_POCKET_CLAUSE_SPLIT_RE = re.compile(r"(?<=[,;:\u060c\u061b\u0964])\s+")
+_POCKET_STREAM_GAIN = 1.8
+_POCKET_PEAK_CEILING = 0.95
+
+
+def _resolve_pocket_config(
+    config_path: Path, temp_dir: Path
+) -> Path:
+    """Copy a Pocket config to a temp file with every local path made absolute.
+
+    Upstream resolves relative ``weights_path`` and ``tokenizer_path`` values
+    against the process CWD. The backend never changes global CWD, so resolve
+    them beside the downloaded config and refuse any remote reference (no
+    automatic model downloads).
+    """
+    try:
+        import yaml
+    except ImportError as exc:  # pragma: no cover - optional runtime dependency
+        raise TTSEngineUnavailableError(
+            "pocket-tts requires PyYAML to load local model configs"
+        ) from exc
+
+    try:
+        raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise TTSEngineError(
+            f"Could not read Pocket TTS config '{config_path}': {exc}"
+        ) from exc
+    if not isinstance(raw, dict):
+        raise TTSEngineError(f"Pocket TTS config '{config_path}' is not a mapping")
+
+    def _walk(node: dict[str, Any]) -> None:
+        for key, value in list(node.items()):
+            if isinstance(value, dict):
+                _walk(value)
+                continue
+            if not isinstance(value, str) or key not in _POCKET_LOCAL_PATH_KEYS:
+                continue
+            cleaned = value.strip()
+            if not cleaned:
+                continue
+            lowered = cleaned.lower()
+            if lowered.startswith(("http://", "https://", "hf://")):
+                raise TTSEngineError(
+                    "Pocket TTS multilingual config references a remote file; "
+                    "automatic weight downloads are disabled"
+                )
+            candidate = Path(cleaned)
+            if not candidate.is_absolute():
+                candidate = config_path.parent / candidate
+            resolved = candidate.resolve()
+            if not resolved.is_file():
+                raise TTSEngineError(
+                    f"Pocket TTS config references missing file '{cleaned}'"
+                )
+            node[key] = str(resolved)
+
+    _walk(raw)
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    resolved_config = temp_dir / "config.yaml"
+    try:
+        resolved_config.write_text(
+            yaml.safe_dump(raw, sort_keys=False), encoding="utf-8"
+        )
+    except OSError as exc:
+        raise TTSEngineError(
+            f"Could not write resolved Pocket TTS config: {exc}"
+        ) from exc
+    return resolved_config
+
+
+def _split_pocket_text_by_tokens(
+    text: str,
+    encode: Callable[[str], list[int]],
+    *,
+    max_tokens: int,
+) -> list[str]:
+    """Split text into chunks that stay under Pocket TTS's token ceiling.
+
+    Upstream leaves an oversized sentence unsplit and warns that words may be
+    skipped. Split at sentence and clause boundaries first, then words/chars as
+    a last resort, and regroup pieces without exceeding ``max_tokens``.
+    """
+    if max_tokens <= 0:
+        raise ValueError("max_tokens must be positive")
+    cleaned = " ".join(text.split())
+    if not cleaned:
+        raise TTSEngineError("Text prompt cannot be empty")
+
+    def count(value: str) -> int:
+        return len(encode(value))
+
+    if count(cleaned) <= max_tokens:
+        return [cleaned]
+
+    def split_by_chars(value: str) -> list[str]:
+        pieces: list[str] = []
+        remaining = value
+        while remaining:
+            if count(remaining) <= max_tokens:
+                pieces.append(remaining)
+                break
+            low, high = 1, len(remaining)
+            best = 1
+            while low <= high:
+                mid = (low + high) // 2
+                if count(remaining[:mid]) <= max_tokens:
+                    best = mid
+                    low = mid + 1
+                else:
+                    high = mid - 1
+            piece = remaining[:best].strip()
+            if piece:
+                pieces.append(piece)
+            remaining = remaining[best:].strip()
+        return pieces
+
+    def split_by_words(value: str) -> list[str]:
+        words = value.split()
+        if len(words) <= 1:
+            return split_by_chars(value)
+        pieces: list[str] = []
+        current = ""
+        for word in words:
+            if count(word) > max_tokens:
+                if current:
+                    pieces.append(current)
+                    current = ""
+                pieces.extend(split_by_chars(word))
+                continue
+            candidate = f"{current} {word}".strip()
+            if count(candidate) <= max_tokens:
+                current = candidate
+            else:
+                if current:
+                    pieces.append(current)
+                current = word
+        if current:
+            pieces.append(current)
+        return pieces
+
+    units: list[str] = []
+    for sentence in _POCKET_SENTENCE_SPLIT_RE.split(cleaned):
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        if count(sentence) <= max_tokens:
+            units.append(sentence)
+            continue
+        for clause in _POCKET_CLAUSE_SPLIT_RE.split(sentence):
+            clause = clause.strip()
+            if not clause:
+                continue
+            if count(clause) <= max_tokens:
+                units.append(clause)
+            else:
+                units.extend(split_by_words(clause))
+
+    chunks: list[str] = []
+    current = ""
+    for unit in units:
+        if not current:
+            current = unit
+        elif count(f"{current} {unit}") <= max_tokens:
+            current = f"{current} {unit}"
+        else:
+            chunks.append(current)
+            current = unit
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def _pocket_stream_pcm16(chunk: Any) -> bytes:
+    """Convert a streaming Pocket tensor to PCM with a fixed, non-pumping gain."""
+    arr = _extract_audio_array(chunk)
+    if arr.size == 0:
+        return b""
+    peak = float(np.max(np.abs(arr)))
+    gain = _POCKET_STREAM_GAIN
+    if peak * gain > _POCKET_PEAK_CEILING and peak > 1e-9:
+        gain = _POCKET_PEAK_CEILING / peak
+    return _float_to_pcm16(arr * gain)
+
+
+class PocketMultilingualEngine(TTSEngine):
+    """Community Pocket TTS multilingual adapter (CPU, 7 languages, streaming)."""
+
+    engine_id = "pocket-tts-multilingual"
+    supports_cloning = True
+
+    def __init__(
+        self,
+        cache: SpeakerCacheManager,
+        models_dir: Path,
+        *,
+        max_chunk_tokens: int = 42,
+    ) -> None:
+        self._cache = cache
+        self._models_dir = models_dir
+        self._max_chunk_tokens = max_chunk_tokens
+        self._model: Any = None
+        self._voice_states: dict[str, Any] = {}
+        self._load_lock = threading.Lock()
+        self._inference_lock = threading.Lock()
+        self._state_lock = threading.Lock()
+        self._active_stops: set[threading.Event] = set()
+        self._config_temp_dir: Path | None = None
+        self.capabilities = _caps(self.engine_id)
+
+    def is_available(self) -> bool:
+        return _has_module("pocket_tts") and _weights_ready(
+            self.engine_id, self._models_dir
+        )
+
+    def _config_path(self) -> Path:
+        candidates = weight_path_candidates(
+            self._models_dir, self.engine_id, "config.yaml"
+        )
+        for path in candidates:
+            if path.is_file():
+                return path
+        return candidates[0]
+
+    def _load(self) -> Any:
+        if self._model is not None:
+            return self._model
+        with self._load_lock:
+            if self._model is not None:
+                return self._model
+            config_path = self._config_path()
+            if not config_path.is_file():
+                raise TTSEngineUnavailableError(
+                    "pocket-tts-multilingual weights are not installed"
+                )
+            temp_dir = Path(tempfile.mkdtemp(prefix=f"voxpilot-{self.engine_id}-"))
+            try:
+                resolved_config = _resolve_pocket_config(config_path, temp_dir)
+                from pocket_tts import TTSModel
+
+                model = TTSModel.load_model(
+                    config=str(resolved_config), quantize=False
+                )
+                # Force frame-by-frame Mimi decoding (80 ms chunks). Upstream
+                # otherwise batches any queued latents into multi-second chunks
+                # when its decoder thread starts late, which risks playback
+                # underruns on the first turn after a cold model load.
+                if hasattr(model, "max_decoder_frames_per_call"):
+                    model.max_decoder_frames_per_call = 1
+                sample_rate = int(getattr(model, "sample_rate", 0))
+                if sample_rate <= 0:
+                    raise TTSEngineError(
+                        "Pocket TTS returned an invalid sample rate"
+                    )
+            except Exception as exc:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                if isinstance(exc, (TTSEngineError, TTSEngineUnavailableError)):
+                    raise
+                logger.error(
+                    "Failed to load Pocket TTS multilingual model: %s",
+                    exc,
+                    exc_info=True,
+                )
+                raise TTSEngineError(
+                    f"Failed to load Pocket TTS multilingual model: {exc}"
+                ) from exc
+            self._config_temp_dir = temp_dir
+            self._model = model
+            return model
+
+    def _get_voice_state(self, model: Any, profile: VoiceProfileRecord) -> Any:
+        with self._state_lock:
+            cached = self._voice_states.get(profile.id)
+        if cached is not None:
+            return cached
+        if not profile.reference_wav_path:
+            raise TTSEngineUnavailableError(
+                "Pocket TTS multilingual requires a .voxpersona reference WAV"
+            )
+        reference = Path(profile.reference_wav_path)
+        if not reference.is_file():
+            raise TTSEngineUnavailableError(
+                f"Missing reference WAV for profile '{profile.id}'"
+            )
+        try:
+            state = model.get_state_for_audio_prompt(str(reference), truncate=False)
+        except Exception as exc:
+            logger.error(
+                "Pocket TTS voice conditioning failed for %s: %s", profile.id, exc
+            )
+            raise TTSEngineError(
+                f"Pocket TTS could not encode reference voice: {exc}"
+            ) from exc
+        with self._state_lock:
+            if len(self._voice_states) >= 8:
+                self._voice_states.pop(next(iter(self._voice_states)))
+            self._voice_states[profile.id] = state
+        return state
+
+    def _prewarm_sync(self, profile: VoiceProfileRecord | None) -> None:
+        if not self.is_available():
+            return
+        model = self._load()
+        if profile is not None and profile.reference_wav_path:
+            self._get_voice_state(model, profile)
+
+    async def prewarm(self, profile: VoiceProfileRecord | None = None) -> None:
+        await asyncio.to_thread(self._prewarm_sync, profile)
+
+    @staticmethod
+    def _token_encoder(model: Any) -> Callable[[str], list[int]]:
+        tokenizer = getattr(
+            getattr(getattr(model, "flow_lm", None), "conditioner", None),
+            "tokenizer",
+            None,
+        )
+        encode = getattr(tokenizer, "encode", None)
+        if not callable(encode):
+            raise TTSEngineError("Pocket TTS tokenizer is unavailable")
+
+        def _encode(value: str) -> list[int]:
+            return list(encode(value))
+
+        return _encode
+
+    async def synthesize_stream(
+        self,
+        text: str,
+        *,
+        voice_id: str,
+        profile: VoiceProfileRecord | None = None,
+        rate: float = 1.0,
+        language: str | None = None,
+    ) -> AsyncIterator[AudioChunk]:
+        if not self.is_available():
+            raise TTSEngineUnavailableError(
+                "pocket-tts-multilingual package or weights not installed"
+            )
+        if profile is None:
+            raise TTSEngineUnavailableError(
+                "Pocket TTS multilingual requires an imported .voxpersona profile"
+            )
+        if not text.strip():
+            raise TTSEngineError("Text prompt cannot be empty")
+
+        stop = threading.Event()
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+
+        def emit(item: tuple[str, Any]) -> None:
+            with contextlib.suppress(RuntimeError):
+                # Event loop already closed during shutdown.
+                loop.call_soon_threadsafe(queue.put_nowait, item)
+
+        def worker() -> None:
+            try:
+                with self._inference_lock:
+                    if stop.is_set():
+                        return
+                    model = self._load()
+                    if stop.is_set():
+                        return
+                    state = self._get_voice_state(model, profile)
+                    if stop.is_set():
+                        return
+                    encode = self._token_encoder(model)
+                    segments = _split_pocket_text_by_tokens(
+                        text, encode, max_tokens=self._max_chunk_tokens
+                    )
+                    sample_rate = int(getattr(model, "sample_rate", 24000)) or 24000
+                    for segment in segments:
+                        if stop.is_set():
+                            break
+                        stream = model.generate_audio_stream(
+                            state, segment, stop=stop
+                        )
+                        try:
+                            for audio in stream:
+                                if stop.is_set():
+                                    break
+                                pcm16 = _pocket_stream_pcm16(audio)
+                                if pcm16:
+                                    emit(
+                                        (
+                                            "chunk",
+                                            AudioChunk(
+                                                pcm16=pcm16, sample_rate=sample_rate
+                                            ),
+                                        )
+                                    )
+                        finally:
+                            close = getattr(stream, "close", None)
+                            if callable(close):
+                                close()
+            except Exception as exc:
+                if isinstance(exc, (TTSEngineError, TTSEngineUnavailableError)):
+                    error: Exception = exc
+                else:
+                    logger.error(
+                        "Pocket TTS multilingual synthesis failed: %s",
+                        exc,
+                        exc_info=True,
+                    )
+                    error = TTSEngineError(
+                        f"Pocket TTS multilingual synthesis failed: {exc}"
+                    )
+                emit(("error", error))
+            finally:
+                emit(("done", None))
+
+        with self._state_lock:
+            self._active_stops.add(stop)
+        thread = threading.Thread(
+            target=worker, name=f"{self.engine_id}-synth", daemon=True
+        )
+        thread.start()
+        try:
+            while True:
+                kind, payload = await queue.get()
+                if kind == "chunk":
+                    yield payload
+                elif kind == "error":
+                    if isinstance(payload, Exception):
+                        raise payload
+                    raise TTSEngineError(str(payload))
+                else:
+                    break
+        finally:
+            stop.set()
+            with self._state_lock:
+                self._active_stops.discard(stop)
+
+    async def aclose(self) -> None:
+        with self._state_lock:
+            stops = list(self._active_stops)
+        for stop in stops:
+            stop.set()
+        self._voice_states.clear()
+        self._model = None
+        temp_dir = self._config_temp_dir
+        self._config_temp_dir = None
+        if temp_dir is not None:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 class ChatterboxNanoEngine(TTSEngine):
@@ -258,7 +739,11 @@ class ChatterboxMultilingualEngine(TTSEngine):
         return self._model
 
     def _synth_sync(
-        self, text: str, profile: VoiceProfileRecord | None, language: str | None
+        self,
+        text: str,
+        profile: VoiceProfileRecord | None,
+        language: str | None,
+        rate: float = 1.0,
     ) -> tuple[bytes, int]:
         if profile is None or not profile.reference_wav_path:
             raise TTSEngineUnavailableError(
@@ -294,7 +779,7 @@ class ChatterboxMultilingualEngine(TTSEngine):
             raise TTSEngineUnavailableError(
                 "chatterbox-multilingual package or weights not installed"
             )
-        pcm16, sr = await asyncio.to_thread(self._synth_sync, text, profile, language)
+        pcm16, sr = await asyncio.to_thread(self._synth_sync, text, profile, language, rate)
         yield AudioChunk(pcm16=pcm16, sample_rate=sr)
 
 
@@ -338,7 +823,11 @@ class Qwen3TTSEngine(TTSEngine):
         return self._model
 
     def _synth_sync(
-        self, text: str, profile: VoiceProfileRecord | None, language: str | None
+        self,
+        text: str,
+        profile: VoiceProfileRecord | None,
+        language: str | None,
+        rate: float = 1.0,
     ) -> tuple[bytes, int]:
         if language:
             lang = base_language(language)
@@ -377,7 +866,7 @@ class Qwen3TTSEngine(TTSEngine):
     ) -> AsyncIterator[AudioChunk]:
         if not self.is_available():
             raise TTSEngineUnavailableError("qwen-tts package or weights not installed")
-        pcm16, sr = await asyncio.to_thread(self._synth_sync, text, profile, language)
+        pcm16, sr = await asyncio.to_thread(self._synth_sync, text, profile, language, rate)
         yield AudioChunk(pcm16=pcm16, sample_rate=sr)
 
 
@@ -453,6 +942,48 @@ class OmniVoiceEngine(TTSEngine):
 
     engine_id = "omnivoice"
     supports_cloning = True
+    _FP32_MIN_VRAM_MIB = 3800
+    _FP32_MARGIN = 1.05
+    _LANGUAGE_ALIASES = {
+        "ar": "arb",  # Standard Arabic; OmniVoice lists Arabic variants separately.
+        "ne": "npi",  # Nepali
+        "tl": "fil",  # Filipino/Tagalog
+        "jw": "jv",  # Javanese
+    }
+    # Region/dialect tags with a more specific OmniVoice language ID. The generic
+    # ar-SA/zh-CN defaults still use arb/zh; only explicit regional tags or yue
+    # switch dialect.
+    _LANGUAGE_DIALECTS = {
+        "ar-eg": "arz",
+        "ar-ae": "afb",
+        "ar-qa": "afb",
+        "ar-kw": "afb",
+        "ar-bh": "afb",
+        "ar-om": "acx",
+        "ar-jo": "apc",
+        "ar-lb": "apc",
+        "ar-sy": "apc",
+        "ar-ps": "apc",
+        "ar-ma": "ary",
+        "ar-eh": "ary",
+        "ar-dz": "arq",
+        "ar-tn": "aeb",
+        "ar-ly": "ayl",
+        "ar-sd": "apd",
+        "ar-iq": "acm",
+        "zh-hk": "yue",
+        "yue-hk": "yue",
+    }
+    # OmniVoice's instruct accents are validated for English speech only. en-US
+    # is also the generic tag for base-English STT, so it is deliberately absent:
+    # forcing an American accent would override a cloned speaker's natural accent.
+    # Explicit regional tags can steer the accent without changing speaker identity.
+    _ENGLISH_ACCENT_INSTRUCT = {
+        "en-in": "indian accent",
+        "en-gb": "british accent",
+        "en-au": "australian accent",
+        "en-ca": "canadian accent",
+    }
 
     def __init__(
         self,
@@ -467,6 +998,15 @@ class OmniVoiceEngine(TTSEngine):
         self._models_dir = models_dir
         self._restricted_acknowledged = restricted_acknowledged
         self._model: Any = None
+        self._load_lock = threading.Lock()
+        self._prompt_lock = threading.Lock()
+        # CUDA model state and graph capture are single-owner. The asyncio router
+        # lock releases when a superseded turn's task is cancelled, but that
+        # cancelled ``asyncio.to_thread`` worker keeps running until it observes
+        # the cancellation event; this thread lock keeps actual GPU work serial.
+        self._synth_lock = threading.Lock()
+        self._prompt_cache: dict[str, Any] = {}
+        self._fast_decoder: OmniFastDecoder | None = None
         self.capabilities = _caps("omnivoice")
 
     def is_available(self) -> bool:
@@ -476,48 +1016,380 @@ class OmniVoiceEngine(TTSEngine):
             and _weights_ready("omnivoice", self._models_dir)
         )
 
+    def set_restricted_acknowledged(self, value: bool) -> None:
+        self._restricted_acknowledged = bool(value)
+
+    @staticmethod
+    def _probe_matmul_rate(torch_mod: Any, dtype: Any) -> float | None:
+        try:
+            import time
+
+            size = 2048
+            a = torch_mod.randn((size, size), device="cuda", dtype=dtype)
+            b = torch_mod.randn((size, size), device="cuda", dtype=dtype)
+            for _ in range(2):
+                a @ b
+            torch_mod.cuda.synchronize()
+            start = time.perf_counter()
+            for _ in range(4):
+                a @ b
+            torch_mod.cuda.synchronize()
+            elapsed = time.perf_counter() - start
+            return 4.0 / elapsed if elapsed > 0 else None
+        except Exception:
+            return None
+
+    @classmethod
+    def _pick_cuda_dtype(cls, torch_mod: Any) -> Any:
+        """Pick the fastest CUDA matmul dtype for OmniVoice (600M params).
+
+        GTX 16xx has no tensor cores: bf16/fp16 are emulated and fp32 wins by
+        ~10% end-to-end, costing ~2.4 GiB for weights instead of ~1.2 GiB.
+        Keep fp32 only when there is enough VRAM, and require a clear margin
+        over the best half-precision dtype so 8+ GiB tensor-core cards stay on
+        bf16.
+        """
+        major = 0
+        vram_mib = 0
+        try:
+            major, _ = torch_mod.cuda.get_device_capability(0)
+            vram_mib = int(
+                torch_mod.cuda.get_device_properties(0).total_memory // (1024 * 1024)
+            )
+        except Exception:
+            pass
+        bf16_ok = False
+        try:
+            probe = getattr(torch_mod.cuda, "is_bf16_supported", None)
+            if callable(probe):
+                bf16_ok = bool(probe())
+            elif major >= 8:
+                bf16_ok = True
+        except Exception:
+            bf16_ok = major >= 8
+
+        fp16_rate = cls._probe_matmul_rate(torch_mod, torch_mod.float16)
+        bf16_rate = (
+            cls._probe_matmul_rate(torch_mod, torch_mod.bfloat16) if bf16_ok else None
+        )
+        fp32_rate = (
+            cls._probe_matmul_rate(torch_mod, torch_mod.float32)
+            if vram_mib >= cls._FP32_MIN_VRAM_MIB
+            else None
+        )
+        best_half = bf16_rate if bf16_rate is not None else fp16_rate
+        if fp32_rate is not None and (
+            best_half is None or fp32_rate >= best_half * cls._FP32_MARGIN
+        ):
+            return torch_mod.float32
+        if bf16_rate is not None and (fp16_rate is None or bf16_rate >= fp16_rate * 0.9):
+            return torch_mod.bfloat16
+        if fp16_rate is not None:
+            return torch_mod.float16
+        return torch_mod.bfloat16 if major >= 8 else torch_mod.float16
+
     def _load(self) -> Any:
         if self._model is not None:
             return self._model
+        with self._load_lock:
+            if self._model is not None:
+                return self._model
+            return self._load_unlocked()
+
+    def _load_unlocked(self) -> Any:
+        import torch
         from omnivoice import OmniVoice
 
         model_dir = self._models_dir / "omnivoice"
-        if (model_dir / "model.safetensors").is_file():
-            source = str(model_dir)
-        else:
-            source = "k2-fsa/OmniVoice"
-        self._model = OmniVoice.from_pretrained(
-            source,
-            device_map=self._device,
-            load_asr=False,
-            low_cpu_mem_usage=True,
+        source = (
+            str(model_dir)
+            if (model_dir / "model.safetensors").is_file()
+            else "k2-fsa/OmniVoice"
         )
-        return self._model
+        dtype: Any = None
+        vram_mib = 0
+        if self._device == "cuda" and torch.cuda.is_available():
+            vram_mib = int(torch.cuda.get_device_properties(0).total_memory // (1024 * 1024))
+            dtype = self._pick_cuda_dtype(torch)
+            logger.info(
+                "Loading OmniVoice on CUDA (%d MiB VRAM, dtype=%s)",
+                vram_mib,
+                dtype,
+            )
+        attempts: list[dict[str, Any]] = [
+            {
+                "device_map": self._device,
+                "load_asr": False,
+                "low_cpu_mem_usage": True,
+                **({"dtype": dtype} if dtype is not None else {}),
+            }
+        ]
+        offload_dir = model_dir / ".offload"
+        if self._device == "cuda":
+            offload_dir.mkdir(parents=True, exist_ok=True)
+            gpu_budget = max(1400, int((vram_mib or 4096) * 0.72))
+            attempts.append(
+                {
+                    "device_map": "auto",
+                    "max_memory": {0: f"{gpu_budget}MiB", "cpu": "6144MiB"},
+                    "offload_folder": str(offload_dir),
+                    "load_asr": False,
+                    "low_cpu_mem_usage": True,
+                    **({"dtype": dtype} if dtype is not None else {}),
+                }
+            )
+        elif self._device == "cpu":
+            offload_dir.mkdir(parents=True, exist_ok=True)
+            attempts.append(
+                {
+                    "device_map": "auto",
+                    "max_memory": {"cpu": "2400MiB"},
+                    "offload_folder": str(offload_dir),
+                    "load_asr": False,
+                    "low_cpu_mem_usage": True,
+                }
+            )
+
+        last_exc: Exception | None = None
+        model: Any = None
+        for kwargs in attempts:
+            try:
+                model = OmniVoice.from_pretrained(source, **kwargs)
+                break
+            except Exception as exc:
+                last_exc = exc
+                logger.warning(
+                    "OmniVoice load attempt failed (device_map=%s, dtype=%s): %s",
+                    kwargs.get("device_map"),
+                    kwargs.get("dtype"),
+                    exc,
+                )
+                if "No module named" in str(exc):
+                    raise
+                if torch.cuda.is_available():
+                    try:
+                        torch.cuda.empty_cache()
+                    except Exception as cache_exc:
+                        logger.debug("CUDA cache cleanup failed: %s", cache_exc)
+        if model is None:
+            raise TTSEngineUnavailableError(
+                f"Failed to load OmniVoice model: {last_exc}"
+            ) from last_exc
+        if self._device == "cuda" and vram_mib and vram_mib < 6144:
+            tokenizer = getattr(model, "audio_tokenizer", None)
+            if tokenizer is not None and hasattr(tokenizer, "to"):
+                try:
+                    tokenizer.to("cpu")
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    logger.info(
+                        "Offloaded OmniVoice audio tokenizer to CPU on %d MiB VRAM GPU",
+                        vram_mib,
+                    )
+                except Exception as exc:
+                    logger.warning("Could not offload OmniVoice audio tokenizer to CPU: %s", exc)
+        self._model = model
+        self._fast_decoder = OmniFastDecoder(model, self._device)
+        return model
+
+    @staticmethod
+    def _resolve_language(language: str) -> str | None:
+        normalized = normalize_language_tag(language)
+        if normalized == UND_LANGUAGE:
+            return None
+        lowered = normalized.lower()
+        dialect = OmniVoiceEngine._LANGUAGE_DIALECTS.get(lowered)
+        base = base_language(normalized)
+        try:
+            from omnivoice.utils.lang_map import LANG_IDS
+
+            if dialect is not None and dialect in LANG_IDS:
+                return dialect
+            if base in LANG_IDS:
+                return base
+            if normalized in LANG_IDS:
+                return normalized
+            # Whisper/STT sometimes returns ISO 639 macrolanguage codes that
+            # OmniVoice omits in favour of a more specific language ID.
+            alias = OmniVoiceEngine._LANGUAGE_ALIASES.get(base)
+            if alias is not None and alias in LANG_IDS:
+                return alias
+        except Exception as exc:
+            logger.debug("OmniVoice language map unavailable: %s", exc)
+            return dialect or base
+        return None
+
+    @staticmethod
+    def _resolve_instruct(language: str) -> str | None:
+        normalized = normalize_language_tag(language)
+        if normalized == UND_LANGUAGE:
+            return None
+        return OmniVoiceEngine._ENGLISH_ACCENT_INSTRUCT.get(normalized.lower())
+
+    def _conditioning_inputs(
+        self, profile: VoiceProfileRecord
+    ) -> tuple[Any, str, ReferenceSegment | None]:
+        transcript = profile.reference_transcript or ""
+        path = profile.reference_wav_path
+        if not path:
+            return path, transcript, None
+        try:
+            segment = select_reference_segment(path, transcript)
+        except Exception as exc:
+            logger.warning(
+                "OmniVoice reference slicing failed for %s; using full reference: %s",
+                profile.id,
+                exc,
+            )
+            return path, transcript, None
+        if segment is None:
+            return path, transcript, None
+        logger.info(
+            "OmniVoice conditioning slice %.2fs (reference %.2fs, %.2f-%.2fs, %d chars)",
+            segment.duration_s,
+            segment.source_duration_s,
+            segment.start_s,
+            segment.end_s,
+            len(segment.transcript),
+        )
+        return (segment.waveform, segment.sample_rate), segment.transcript, segment
+
+    def _get_prompt(self, model: Any, profile: VoiceProfileRecord) -> Any:
+        transcript = profile.reference_transcript or ""
+        key = f"{profile.id}:{profile.reference_wav_path}:{transcript}"
+        with self._prompt_lock:
+            cached = self._prompt_cache.get(key)
+        if cached is not None:
+            return cached
+        with self._prompt_lock:
+            cached = self._prompt_cache.get(key)
+            if cached is not None:
+                return cached
+            creator = getattr(model, "create_voice_clone_prompt", None)
+            if creator is None:
+                return None
+            ref_audio, ref_text, _segment = self._conditioning_inputs(profile)
+            prompt = creator(
+                ref_audio=ref_audio,
+                ref_text=ref_text,
+                preprocess_prompt=True,
+            )
+            if len(self._prompt_cache) >= 8:
+                self._prompt_cache.pop(next(iter(self._prompt_cache)))
+            self._prompt_cache[key] = prompt
+            return prompt
+
+    def _prewarm_sync(self, profile: VoiceProfileRecord | None) -> None:
+        if not self.is_available():
+            return
+        with self._synth_lock:
+            model = self._load()
+            if profile is not None and profile.reference_wav_path:
+                self._get_prompt(model, profile)
+
+    async def prewarm(self, profile: VoiceProfileRecord | None = None) -> None:
+        """Load weights and encode the clone prompt before the first live turn."""
+        await asyncio.to_thread(self._prewarm_sync, profile)
 
     def _synth_sync(
-        self, text: str, profile: VoiceProfileRecord | None, language: str | None
-    ) -> tuple[bytes, int]:
+        self,
+        text: str,
+        profile: VoiceProfileRecord | None,
+        language: str | None,
+        rate: float = 1.0,
+        cancel_event: threading.Event | None = None,
+    ) -> tuple[bytes, int] | None:
         if not self._restricted_acknowledged:
             raise TTSEngineUnavailableError(
                 "OmniVoice weights are CC-BY-NC restricted; explicit acknowledgment is required"
             )
         if profile is None or not profile.reference_wav_path:
             raise TTSEngineUnavailableError("OmniVoice requires a .voxpersona reference WAV")
-        model = self._load()
-        lang = base_language(language or profile.language)
-        kwargs: dict[str, Any] = {
-            "text": text,
-            "language": lang,
-            "ref_audio": profile.reference_wav_path,
-            "ref_text": profile.reference_transcript or "",
-        }
-        torch_mod = __import__("sys").modules.get("torch")
-        ctx = torch_mod.inference_mode() if torch_mod is not None else contextlib.nullcontext()
-        with ctx:
-            result = model.generate(**kwargs)
-        arr = _extract_audio_array(result)
-        sr = int(getattr(model, "sampling_rate", 24000))
-        return _float_to_pcm16(arr), sr
+        cancel = cancel_event.is_set if cancel_event is not None else None
+        with self._synth_lock:
+            if cancel is not None and cancel():
+                return None
+            model = self._load()
+            raw_language = language or profile.language
+            lang: str | None = self._resolve_language(raw_language)
+            instruct = self._resolve_instruct(raw_language)
+            logger.debug(
+                "OmniVoice synthesis tag=%s omni_language=%s instruct=%s chars=%d",
+                raw_language,
+                lang,
+                instruct,
+                len(text),
+            )
+            prompt = self._get_prompt(model, profile)
+            num_step_raw = (profile.metadata or {}).get("num_step", 16)
+            try:
+                num_step = max(4, min(64, int(num_step_raw)))
+            except (TypeError, ValueError):
+                num_step = 16
+            speed = max(0.5, min(2.0, float(rate)))
+            kwargs: dict[str, Any] = {
+                "text": text,
+                "language": lang,
+                "num_step": num_step,
+                "speed": speed,
+            }
+            if instruct is not None:
+                kwargs["instruct"] = instruct
+            if prompt is not None:
+                kwargs["voice_clone_prompt"] = prompt
+            else:
+                ref_audio, ref_text, _segment = self._conditioning_inputs(profile)
+                kwargs["ref_audio"] = ref_audio
+                kwargs["ref_text"] = ref_text
+            torch_mod = __import__("sys").modules.get("torch")
+            ctx = (
+                torch_mod.inference_mode()
+                if torch_mod is not None
+                else contextlib.nullcontext()
+            )
+            arr = np.zeros(0, dtype=np.float32)
+            with ctx:
+                for seed in (0, 1, 42):
+                    if cancel is not None and cancel():
+                        return None
+                    if torch_mod is not None:
+                        torch_mod.manual_seed(seed)
+                        if torch_mod.cuda.is_available():
+                            torch_mod.cuda.manual_seed_all(seed)
+                    result: Any = None
+                    if self._fast_decoder is not None:
+                        try:
+                            result = self._fast_decoder.generate(
+                                text=text,
+                                language=lang,
+                                voice_clone_prompt=prompt,
+                                ref_audio=kwargs.get("ref_audio"),
+                                ref_text=kwargs.get("ref_text"),
+                                num_step=num_step,
+                                speed=speed,
+                                instruct=instruct,
+                                cancel=cancel,
+                            )
+                        except OmniFastCancelled:
+                            return None
+                        except Exception as exc:
+                            logger.warning(
+                                "OmniVoice fast decode failed; falling back to full generate: %s",
+                                exc,
+                            )
+                            self._fast_decoder = None
+                            result = None
+                    if result is None:
+                        if cancel is not None and cancel():
+                            return None
+                        result = model.generate(**kwargs)
+                    if cancel is not None and cancel():
+                        return None
+                    arr = _extract_audio_array(result)
+                    if arr.size > 0 and float(np.max(np.abs(arr))) > 1e-7:
+                        break
+            sr = int(getattr(model, "sampling_rate", 24000))
+            return _float_to_pcm16(_level_clone_audio(arr)), sr
 
     async def synthesize_stream(
         self,
@@ -533,7 +1405,22 @@ class OmniVoiceEngine(TTSEngine):
                 "OmniVoice requires opt-in restricted-license acknowledgment, the package, "
                 "and downloaded weights"
             )
-        pcm16, sr = await asyncio.to_thread(self._synth_sync, text, profile, language)
+        cancel_event = threading.Event()
+        task = asyncio.ensure_future(
+            asyncio.to_thread(
+                self._synth_sync, text, profile, language, rate, cancel_event
+            )
+        )
+        try:
+            result = await task
+        except asyncio.CancelledError:
+            # A barge-in cancels the async step while the executor thread keeps
+            # running; signal it to exit at the next denoising step.
+            cancel_event.set()
+            raise
+        if result is None:
+            return
+        pcm16, sr = result
         yield AudioChunk(pcm16=pcm16, sample_rate=sr)
 
 

@@ -12,9 +12,35 @@ from fastapi import WebSocket
 
 from app.routers.ws_session import SERVER_AUDIO_FRAME, _RealtimeSession, _send_notice
 from app.services.tts.base import AudioChunk, TTSEngineUnavailableError
-from app.services.tts.router import TTSEngineRouter
+from app.services.tts.router import TTSEngineRouter, TTSResolution
 
 logger = logging.getLogger(__name__)
+
+# Local clone synthesis can be much slower than realtime on 4 GB GPUs
+# (OmniVoice ~24 diffusion steps per sentence), so it needs a larger wall-clock
+# cap than the 20 s limit that protects remote TTS calls.
+LOCAL_CLONE_TTS_TIMEOUT_S = 180.0
+_LOCAL_CLONE_ENGINES = frozenset(
+    {
+        "omnivoice",
+        "indicf5",
+        "chatterbox-multilingual",
+        "chatterbox-turbo",
+        "chatterbox-nano",
+        "qwen3-tts",
+        "pocket-tts",
+        "pocket-tts-multilingual",
+    }
+)
+
+
+def _tts_timeout_for_resolution(resolution: TTSResolution | None) -> float:
+    """Local clone engines synthesize offline and can exceed the remote 20 s cap."""
+    if resolution is not None and (
+        resolution.mode == "clone" or resolution.engine_id in _LOCAL_CLONE_ENGINES
+    ):
+        return LOCAL_CLONE_TTS_TIMEOUT_S
+    return 20.0
 
 
 async def _discard_tts_task(task: asyncio.Future[Any]) -> None:
@@ -100,6 +126,7 @@ async def _tts_worker(
 ) -> None:
     tts_router: TTSEngineRouter = websocket.app.state.tts_router
     degraded_turn: int | None = None
+    empty_turn: int | None = None
     playback_end = 0.0
 
     while True:
@@ -128,6 +155,7 @@ async def _tts_worker(
         if entry is None:
             continue
         resolution, profile = entry
+        chunk_audio_sent = False
         try:
             if not session.assistant_speaking:
                 session.assistant_speaking = True
@@ -139,18 +167,30 @@ async def _tts_worker(
                 rate=session.rate,
             )
             try:
+                tts_timeout_s = _tts_timeout_for_resolution(resolution)
                 while True:
                     audio = await _next_tts_chunk(
-                        audio_iter, turn_id=turn_id, session=session
+                        audio_iter,
+                        turn_id=turn_id,
+                        session=session,
+                        timeout_s=tts_timeout_s,
                     )
                     if audio is None or turn_id != session.turn_id:
                         break
+                    if not audio.pcm16:
+                        logger.warning(
+                            "TTS engine %s returned empty audio for turn %s; skipping chunk",
+                            resolution.engine_id,
+                            turn_id,
+                        )
+                        continue
                     if "tts_first_audio" not in session.turn_timings and session.turn_timings.get(
                         "turn_start"
                     ):
                         session.turn_timings["tts_first_audio"] = time.monotonic()
                     header = struct.pack("<BII", SERVER_AUDIO_FRAME, turn_id, audio.sample_rate)
                     await websocket.send_bytes(header + audio.pcm16)
+                    chunk_audio_sent = True
                     chunk_seconds = (len(audio.pcm16) / 2) / max(1, audio.sample_rate)
                     session.turn_speech_s[turn_id] = (
                         session.turn_speech_s.get(turn_id, 0.0) + chunk_seconds
@@ -164,6 +204,23 @@ async def _tts_worker(
                 else:
                     with contextlib.suppress(Exception):
                         close_task.result()
+            if (
+                not chunk_audio_sent
+                and turn_id == session.turn_id
+                and empty_turn != turn_id
+            ):
+                empty_turn = turn_id
+                logger.warning(
+                    "TTS engine %s produced no audio for turn %s",
+                    resolution.engine_id,
+                    turn_id,
+                )
+                await _send_notice(
+                    websocket,
+                    code="TTS_EMPTY_AUDIO",
+                    message="The speech engine returned no audio for this reply.",
+                    turn_id=turn_id,
+                )
         except TTSEngineUnavailableError as exc:
             logger.warning("TTS unavailable for voice %s: %s", session.voice_id, exc)
             if degraded_turn != turn_id:
@@ -181,6 +238,9 @@ async def _tts_worker(
                 await _send_notice(
                     websocket,
                     code="TTS_SYNTHESIS_FAILED",
-                    message=f"Speech output failed: {exc}",
+                    message=(
+                        "Speech output failed. Check the speech engine settings or "
+                        "backend logs, then try again."
+                    ),
                     turn_id=turn_id,
                 )

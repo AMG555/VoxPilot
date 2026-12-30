@@ -133,6 +133,7 @@ def _apply_router_config(request: Request) -> None:
             fallback_mode=runtime.voice_fallback_mode,
             edge_tts_enabled=runtime.edge_tts_enabled,
             remote_tts_enabled=runtime.remote_tts_configured(),
+            omnivoice_acknowledged=runtime.is_restricted_acknowledged("omnivoice"),
         )
         remote_adapter = getattr(tts_router, "_engines", {}).get("openai-compatible-tts")
         if remote_adapter is not None and hasattr(remote_adapter, "configure"):

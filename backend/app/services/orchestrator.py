@@ -25,7 +25,7 @@ from app.services.llm_adapters import (
 from app.services.llm_registry import LLMRegistry, ModelRecord, ProviderRecord
 from app.services.search import SearchResult, SSRFBlockedError, WebSearchService
 from app.services.text_normalizer import SpeechTextNormalizer, normalize_for_speech
-from app.services.tts.base import split_speakable_chunks
+from app.services.tts.base import FIRST_CHUNK_MIN_CHARS, split_speakable_chunks
 
 logger = logging.getLogger(__name__)
 
@@ -262,6 +262,7 @@ class AgentOrchestrator:
         voice_route: dict[str, Any] | None = None,
         ephemeral_frames: list[dict[str, Any]] | None = None,
         cancel_event: asyncio.Event | None = None,
+        eager_speech_chunks: bool = True,
     ) -> OrchestratorResult:
         conv = await repo.get_conversation(conversation_id)
         if conv is None:
@@ -307,7 +308,6 @@ class AgentOrchestrator:
         messages.extend(
             _build_history_messages(history, ephemeral_frames=ephemeral_frames)
         )
-
         citations_by_url: dict[str, Citation] = {}
         total_prompt_tokens = 0
         total_completion_tokens = 0
@@ -373,9 +373,20 @@ class AgentOrchestrator:
                     if spoken_delta:
                         speech_buffer += spoken_delta
                         while True:
-                            chunk, speech_buffer = split_speakable_chunks(
-                                speech_buffer, earliest=not first_chunk_emitted
-                            )
+                            if eager_speech_chunks:
+                                chunk, speech_buffer = split_speakable_chunks(
+                                    speech_buffer,
+                                    earliest=not first_chunk_emitted,
+                                )
+                            else:
+                                # Non-streaming engines pay a full synthesis pass per
+                                # chunk; wait for a complete sentence instead of
+                                # cutting an eager 4-36 char fragment.
+                                chunk, speech_buffer = split_speakable_chunks(
+                                    speech_buffer,
+                                    earliest=False,
+                                    min_chars=FIRST_CHUNK_MIN_CHARS,
+                                )
                             if not chunk:
                                 break
                             first_chunk_emitted = True

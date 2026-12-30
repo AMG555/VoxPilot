@@ -57,6 +57,7 @@ class RuntimeSettings:
         self.remote_stt = RemoteSTTConfig()
         self.stt_remote_rescue = STTRemoteRescueConfig()
         self.default_llm: dict[str, str] | None = None
+        self.restricted_license_acks: set[str] = set()
 
     async def load(self) -> None:
         rows = await self._load_all()
@@ -104,6 +105,26 @@ class RuntimeSettings:
             self.default_llm = {
                 str(k): str(v) for k, v in dict(rows["default_llm"]).items()
             }
+        if "restricted_license_acks" in rows and isinstance(
+            rows["restricted_license_acks"], list
+        ):
+            self.restricted_license_acks = {
+                str(item).strip().lower()
+                for item in rows["restricted_license_acks"]
+                if str(item).strip()
+            }
+
+    def is_restricted_acknowledged(self, engine_id: str) -> bool:
+        return engine_id.strip().lower() in self.restricted_license_acks
+
+    async def acknowledge_restricted_license(self, engine_id: str) -> None:
+        normalized = engine_id.strip().lower()
+        if not normalized:
+            return
+        self.restricted_license_acks.add(normalized)
+        await self.set(
+            "restricted_license_acks", sorted(self.restricted_license_acks)
+        )
 
     async def _load_all(self) -> dict[str, Any]:
         async with self._conn.execute("SELECT key, value_json FROM app_settings") as cursor:

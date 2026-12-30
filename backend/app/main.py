@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings
 from app.db.database import Database
-from app.routers import conversations, engines, providers, system, voices, ws
+from app.routers import conversations, engines, providers, system, tts, voices, ws
 from app.routers import settings as settings_router
 from app.services.engine_installer import EngineInstaller
 from app.services.hardware import probe_hardware
@@ -90,6 +90,7 @@ def create_app(
             fallback_mode=runtime_settings.voice_fallback_mode,
             edge_tts_enabled=runtime_settings.edge_tts_enabled,
             remote_tts_enabled=runtime_settings.remote_tts_configured(),
+            omnivoice_acknowledged=runtime_settings.is_restricted_acknowledged("omnivoice"),
             remote_tts_base_url=runtime_settings.remote_tts.base_url,
             remote_tts_model=runtime_settings.remote_tts.model,
             remote_tts_voice_map=runtime_settings.remote_tts.voice_map,
@@ -133,7 +134,10 @@ def create_app(
     app = FastAPI(
         title="VoxPilot API",
         version="0.2.0",
-        description="Self-hosted real-time conversational voice and chat agent",
+        description=(
+            "Experimental self-hosted voice companion backend "
+            "(chat + delayed cloned-voice replies)"
+        ),
         lifespan=lifespan,
     )
 
@@ -167,6 +171,7 @@ def create_app(
     app.include_router(providers.router)
     app.include_router(engines.router)
     app.include_router(voices.router)
+    app.include_router(tts.router)
     app.include_router(conversations.router)
     app.include_router(ws.router)
 
