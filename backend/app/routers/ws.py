@@ -169,6 +169,7 @@ async def _run_assistant_turn(
     stt_info: dict[str, Any],
     ephemeral_frames: list[dict[str, Any]] | None = None,
     ephemeral_frame_source: str | None = None,
+    voice_mode: bool = False,
 ) -> None:
     orchestrator = websocket.app.state.orchestrator
     repo = ConversationRepository(websocket.app.state.db.connection)
@@ -370,6 +371,7 @@ async def _run_assistant_turn(
             voice_route=voice_route_payload,
             ephemeral_frames=turn_ephemeral or None,
             eager_speech_chunks=eager_speech_chunks,
+            voice_mode=voice_mode,
         )
         if turn_id != session.turn_id:
             return
@@ -474,6 +476,7 @@ async def _start_turn(
     attachments: list[dict[str, Any]] | None = None,
     ephemeral_frames: list[dict[str, Any]] | None = None,
     ephemeral_frame_source: str | None = None,
+    voice_mode: bool = False,
 ) -> None:
     prev_turn = session.turn_id
     superseded_active = (
@@ -542,6 +545,7 @@ async def _start_turn(
             stt_info or {},
             ephemeral_frames,
             ephemeral_frame_source,
+            voice_mode=voice_mode,
         )
     )
 
@@ -594,7 +598,7 @@ async def _transcribe_turn(
     rescue_failed = False
 
     try:
-        transcript = await stt.transcribe_pcm16(pcm16)
+        transcript = await stt.transcribe_pcm16(pcm16, language=explicit_language)
     except asyncio.CancelledError:
         raise
     except STTUnavailableError as exc:
@@ -697,6 +701,7 @@ async def _transcribe_turn(
             "stt_ms": round((time.monotonic() - turn_started) * 1000),
             "stt_audio_s": round(duration_s, 2),
         },
+        voice_mode=True,
     )
 
 
