@@ -139,6 +139,23 @@ const hardwareProfile: HardwareProfile = {
   installed_engines: {},
   simd: { avx: true, avx2: true, avx512: false, neon: false },
   accelerators: [{ kind: 'cuda', name: 'Test GPU', vram_mb: 6144 }],
+  latency_disclaimer:
+    'Experimental estimates, not guarantees. VoxPilot is not a low-latency real-time product.',
+  latency_estimates: [
+    {
+      id: 'local_clone_gpu',
+      label: 'Local cloned voice (GPU, OmniVoice reference)',
+      engine_reference: 'OmniVoice clone scaled from GTX 1650 4 GB reference',
+      basis: 'hardware_scaled',
+      reply_assumption: 'Voice turn ~3 s reply; text turn two-sentence reply.',
+      voice_turn_first_audio_ms: { min_ms: 12000, max_ms: 15200 },
+      voice_turn_complete_ms: { min_ms: 23200, max_ms: 28800 },
+      text_turn_first_audio_ms: { min_ms: 20000, max_ms: 26400 },
+      text_turn_complete_ms: { min_ms: 38400, max_ms: 47200 },
+      cold_start_add_ms: { min_ms: 48000, max_ms: 80000 },
+      source_note: 'Reference measurements on a 4 GB GTX 1650 host.',
+    },
+  ],
 };
 
 const settingsPayload: SettingsPayload = {

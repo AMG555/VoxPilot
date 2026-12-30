@@ -10,6 +10,30 @@ export type HardwareTier =
   | 'tier_3_pro'
   | 'tier_4_enterprise';
 
+export type LatencyBasis =
+  | 'measured_reference'
+  | 'hardware_scaled'
+  | 'network_dependent';
+
+export interface LatencyRange {
+  min_ms: number;
+  max_ms: number;
+}
+
+export interface LatencyEstimate {
+  id: string;
+  label: string;
+  engine_reference: string;
+  basis: LatencyBasis;
+  reply_assumption: string;
+  voice_turn_first_audio_ms: LatencyRange;
+  voice_turn_complete_ms: LatencyRange;
+  text_turn_first_audio_ms: LatencyRange;
+  text_turn_complete_ms: LatencyRange;
+  cold_start_add_ms: LatencyRange;
+  source_note: string;
+}
+
 export interface HardwareProfile {
   tier: HardwareTier;
   tier_label: string;
@@ -29,6 +53,8 @@ export interface HardwareProfile {
   installed_engines: Record<string, boolean>;
   simd: Record<string, boolean>;
   accelerators: Array<{ kind: string; name: string; vram_mb: number }>;
+  latency_disclaimer: string;
+  latency_estimates: LatencyEstimate[];
 }
 
 export interface RuntimeInfo {

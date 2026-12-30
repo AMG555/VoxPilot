@@ -13,6 +13,16 @@ HardwareTier = Literal[
     "tier_1_minimal", "tier_2_standard", "tier_3_pro", "tier_4_enterprise"
 ]
 ComputeDevice = Literal["cpu", "cuda", "mps"]
+LatencyBasis = Literal["measured_reference", "hardware_scaled", "network_dependent"]
+
+LATENCY_DISCLAIMER = (
+    "Experimental estimates, not guarantees. VoxPilot is an experimental voice "
+    "companion, not a low-latency real-time product: local cloned speech can take "
+    "seconds to tens of seconds per sentence, and models can take a minute or more "
+    "to load cold. Ranges are derived from limited measurements on a 4 GB GTX 1650 "
+    "host and scaled roughly for this hardware; reply length, language, LLM provider, "
+    "network conditions, and background load can change results substantially."
+)
 
 TIER_LABELS: dict[HardwareTier, str] = {
     "tier_1_minimal": "Tier 1 Minimal",
@@ -36,6 +46,29 @@ TIER_RECOMMENDED_CLONE: dict[HardwareTier, str | None] = {
 }
 
 
+class LatencyRange(BaseModel):
+    """Rough inclusive millisecond range for one latency stage."""
+
+    min_ms: int
+    max_ms: int
+
+
+class LatencyEstimate(BaseModel):
+    """Honest, hardware-derived latency ranges for one speech category."""
+
+    id: str
+    label: str
+    engine_reference: str
+    basis: LatencyBasis
+    reply_assumption: str
+    voice_turn_first_audio_ms: LatencyRange
+    voice_turn_complete_ms: LatencyRange
+    text_turn_first_audio_ms: LatencyRange
+    text_turn_complete_ms: LatencyRange
+    cold_start_add_ms: LatencyRange
+    source_note: str
+
+
 class HardwareProfile(BaseModel):
     """Detected compute tier and recommended local STT/TTS placement."""
 
@@ -57,6 +90,284 @@ class HardwareProfile(BaseModel):
     installed_engines: dict[str, bool] = Field(default_factory=dict)
     simd: dict[str, bool] = Field(default_factory=dict)
     accelerators: list[dict[str, Any]] = Field(default_factory=list)
+    latency_disclaimer: str = LATENCY_DISCLAIMER
+    latency_estimates: list[LatencyEstimate] = Field(default_factory=list)
+
+
+def _scale_range(
+    min_ms: int, max_ms: int, factor: float, step: int = 100
+) -> LatencyRange:
+    def _round(value: float) -> int:
+        return max(step, int(round(value / step) * step))
+
+    return LatencyRange(min_ms=_round(min_ms * factor), max_ms=_round(max_ms * factor))
+
+
+# Warm OmniVoice clone reference on the calibrated host (GTX 1650, 4 GB VRAM,
+# fp32 fast decoder, num_step=24). Ranges widen the measured points slightly.
+_OMNI_VOICE_FIRST = (15000, 19000)
+_OMNI_VOICE_COMPLETE = (29000, 36000)
+_OMNI_TEXT_FIRST = (25000, 33000)
+_OMNI_TEXT_COMPLETE = (48000, 59000)
+_OMNI_COLD_ADD = (60000, 100000)
+
+# Warm Pocket TTS multilingual CPU reference (12 logical cores, AVX2). The
+# 0.96 s reply measured 2.25 s first audio / 3.22 s complete; endpoint
+# synthesis measured ~2.0 s for 3.2 s of audio; cold start measured 16.9 s.
+_CPU_FIRST = (2000, 3200)
+_CPU_VOICE_COMPLETE = (3000, 5000)
+_CPU_TEXT_FIRST = (2000, 3800)
+_CPU_TEXT_COMPLETE = (9000, 15000)
+_CPU_COLD_ADD = (12000, 22000)
+
+# Edge TTS reference with real LLM replies: live voice turn 3.5 s first audio;
+# five-prompt medians 2.53 s first audio / 5.23 s complete; upstream network
+# stalls/timeouts up to ~15 s were observed.
+_EDGE_VOICE_FIRST = (1500, 4500)
+_EDGE_VOICE_COMPLETE = (4000, 8500)
+_EDGE_TEXT_FIRST = (1800, 4800)
+_EDGE_TEXT_COMPLETE = (7000, 14000)
+_EDGE_COLD_ADD = (0, 1000)
+
+
+def estimate_latency(
+    *,
+    cpu_cores: int,
+    ram_mb: int,
+    cuda_available: bool,
+    mps_available: bool,
+    vram_mb: int,
+    simd: dict[str, bool],
+) -> list[LatencyEstimate]:
+    """Build rough latency ranges from detected hardware and measured references.
+
+    The calibrated anchor is the Tier 3 Pro CUDA path on a 4 GB GTX 1650.
+    Other hardware is scaled conservatively and labeled as an estimate; the
+    returned notes always state the reference and caveats.
+    """
+    cpu_has_simd = bool(simd.get("avx2") or simd.get("neon"))
+
+    if cuda_available and vram_mb >= 8192:
+        clone_factor = 0.6
+        clone_basis: LatencyBasis = "hardware_scaled"
+        clone_reference = (
+            "OmniVoice clone (24 steps, fp32) scaled from GTX 1650 4 GB "
+            "reference for 8 GB+ CUDA"
+        )
+    elif cuda_available and vram_mb >= 4096:
+        clone_factor = 1.0 if vram_mb < 6144 else 0.8
+        clone_basis = "measured_reference" if vram_mb < 6144 else "hardware_scaled"
+        if clone_basis == "measured_reference":
+            clone_reference = (
+                "OmniVoice clone (24 steps, fp32 fast decoder) measured on "
+                "GTX 1650 4 GB; this host matches that hardware class"
+            )
+        else:
+            clone_reference = (
+                "OmniVoice clone scaled from GTX 1650 4 GB reference for "
+                "6-8 GB CUDA"
+            )
+    elif cuda_available:
+        clone_factor = 1.6
+        clone_basis = "hardware_scaled"
+        clone_reference = (
+            "OmniVoice clone scaled up from GTX 1650 4 GB reference for "
+            "sub-4 GB CUDA (may be unsupported)"
+        )
+    elif mps_available:
+        clone_factor = 0.85 if ram_mb >= 16384 else 1.1
+        clone_basis = "hardware_scaled"
+        clone_reference = (
+            "OmniVoice clone scaled from GTX 1650 4 GB reference for Apple "
+            "Silicon unified memory (not directly measured)"
+        )
+    else:
+        if cpu_cores >= 8 and cpu_has_simd:
+            cpu_factor = 1.0
+        elif cpu_cores >= 4:
+            cpu_factor = 1.2
+        else:
+            cpu_factor = 1.6
+        cold_scale = cpu_factor
+        return [
+            LatencyEstimate(
+                id="local_clone_cpu",
+                label="Local cloned voice (CPU streaming reference)",
+                engine_reference=(
+                    "Pocket TTS multilingual clone measured on a 12-core AVX2 CPU; "
+                    "GPU-only clone engines such as OmniVoice are not recommended without a GPU"
+                ),
+                basis="measured_reference" if cpu_factor == 1.0 else "hardware_scaled",
+                reply_assumption=(
+                    "Voice turn: short reply (~1-3 s audio). Text turn: two-sentence "
+                    "reply (~11-13 s audio). Includes measured LLM first-token time "
+                    "(~1.7-3.2 s); local LLM speed varies."
+                ),
+                voice_turn_first_audio_ms=_scale_range(*_CPU_FIRST, cpu_factor),
+                voice_turn_complete_ms=_scale_range(*_CPU_VOICE_COMPLETE, cpu_factor),
+                text_turn_first_audio_ms=_scale_range(*_CPU_TEXT_FIRST, cpu_factor),
+                text_turn_complete_ms=_scale_range(*_CPU_TEXT_COMPLETE, cpu_factor),
+                cold_start_add_ms=_scale_range(*_CPU_COLD_ADD, cold_scale),
+                source_note=(
+                    "CPU streaming: 0.96 s reply measured 2.25 s first audio / 3.22 s "
+                    "complete; streaming first chunk 0.28-0.48 s after text; cold "
+                    "start 16.9 s. Upstream community model has a documented "
+                    "Malayalam quality caveat; no human listener check was possible here."
+                ),
+            ),
+            LatencyEstimate(
+                id="local_preset_cpu",
+                label="Local preset / CPU streaming voice",
+                engine_reference=(
+                    "Pocket TTS multilingual measured on a 12-core AVX2 CPU "
+                    "(Kokoro/Piper are lighter but were not timed on this host)"
+                ),
+                basis="measured_reference" if cpu_factor == 1.0 else "hardware_scaled",
+                reply_assumption=(
+                    "Voice turn: short reply (~1-3 s audio). Text turn: two-sentence "
+                    "reply (~11-13 s audio). Includes measured LLM first-token time; "
+                    "local LLM speed varies."
+                ),
+                voice_turn_first_audio_ms=_scale_range(*_CPU_FIRST, cpu_factor),
+                voice_turn_complete_ms=_scale_range(*_CPU_VOICE_COMPLETE, cpu_factor),
+                text_turn_first_audio_ms=_scale_range(*_CPU_TEXT_FIRST, cpu_factor),
+                text_turn_complete_ms=_scale_range(*_CPU_TEXT_COMPLETE, cpu_factor),
+                cold_start_add_ms=_scale_range(*_CPU_COLD_ADD, cold_scale),
+                source_note=(
+                    "Warm streaming synthesis measured ~2.0 s for 3.2 s of audio, "
+                    "~0.3-0.5 s to first 80 ms chunk; cold start 16.9 s."
+                ),
+            ),
+            LatencyEstimate(
+                id="edge_preset",
+                label="Edge TTS preset (optional, network)",
+                engine_reference="Edge TTS neural preset via network (never cloning)",
+                basis="network_dependent",
+                reply_assumption=(
+                    "Voice turn: short reply (~1-3 s audio). Text turn: two-sentence "
+                    "reply (~11-13 s audio). Includes measured LLM first-token time; "
+                    "provider and network latency dominate."
+                ),
+                voice_turn_first_audio_ms=LatencyRange(
+                    min_ms=_EDGE_VOICE_FIRST[0], max_ms=_EDGE_VOICE_FIRST[1]
+                ),
+                voice_turn_complete_ms=LatencyRange(
+                    min_ms=_EDGE_VOICE_COMPLETE[0], max_ms=_EDGE_VOICE_COMPLETE[1]
+                ),
+                text_turn_first_audio_ms=LatencyRange(
+                    min_ms=_EDGE_TEXT_FIRST[0], max_ms=_EDGE_TEXT_FIRST[1]
+                ),
+                text_turn_complete_ms=LatencyRange(
+                    min_ms=_EDGE_TEXT_COMPLETE[0], max_ms=_EDGE_TEXT_COMPLETE[1]
+                ),
+                cold_start_add_ms=LatencyRange(
+                    min_ms=_EDGE_COLD_ADD[0], max_ms=_EDGE_COLD_ADD[1]
+                ),
+                source_note=(
+                    "Live voice turn measured 3.5 s first audio; five-prompt medians "
+                    "2.53 s first audio / 5.23 s complete with real LLM replies. "
+                    "Upstream Edge stalls/timeouts up to ~15 s were observed and "
+                    "surface as explicit notices. Requires explicit opt-in."
+                ),
+            ),
+        ]
+
+    # GPU clone path (OmniVoice-class reference).
+    gpu_basis = clone_basis
+    estimates = [
+        LatencyEstimate(
+            id="local_clone_gpu",
+            label="Local cloned voice (GPU, OmniVoice reference)",
+            engine_reference=clone_reference,
+            basis=gpu_basis,
+            reply_assumption=(
+                "Voice turn: ~3 s reply (measured 2.98 s, 2 chunks). Text turn: "
+                "two-sentence 11-13 s reply (2 chunks). Non-streaming: first audio "
+                "arrives only after the first sentence finishes synthesizing."
+            ),
+            voice_turn_first_audio_ms=_scale_range(*_OMNI_VOICE_FIRST, clone_factor),
+            voice_turn_complete_ms=_scale_range(*_OMNI_VOICE_COMPLETE, clone_factor),
+            text_turn_first_audio_ms=_scale_range(*_OMNI_TEXT_FIRST, clone_factor),
+            text_turn_complete_ms=_scale_range(*_OMNI_TEXT_COMPLETE, clone_factor),
+            cold_start_add_ms=_scale_range(*_OMNI_COLD_ADD, clone_factor),
+            source_note=(
+                "Reference: GTX 1650 4 GB measured 16.4 s first audio / 32.2 s "
+                "complete for a 3 s reply, 27-31 s first audio / 51.5-56.6 s "
+                "complete for 11-13 s replies, and ~67-100 s cold lazy import + "
+                "weight load. Chat UI 'Speaking' status fires before audio exists."
+            ),
+        )
+    ]
+
+    # Preset CPU streaming estimate is still useful on GPU hosts (e.g. Edge or
+    # Pocket/Kokoro presets) and uses the measured CPU reference.
+    if cpu_cores >= 8 and cpu_has_simd:
+        preset_factor = 1.0
+    elif cpu_cores >= 4:
+        preset_factor = 1.2
+    else:
+        preset_factor = 1.6
+    estimates.append(
+        LatencyEstimate(
+            id="local_preset_cpu",
+            label="Local preset / CPU streaming voice",
+            engine_reference=(
+                "Pocket TTS multilingual measured on a 12-core AVX2 CPU "
+                "(Kokoro/Piper are lighter but were not timed on this host)"
+            ),
+            basis="measured_reference" if preset_factor == 1.0 else "hardware_scaled",
+            reply_assumption=(
+                "Voice turn: short reply (~1-3 s audio). Text turn: two-sentence "
+                "reply (~11-13 s audio). Includes measured LLM first-token time; "
+                "local LLM speed varies."
+            ),
+            voice_turn_first_audio_ms=_scale_range(*_CPU_FIRST, preset_factor),
+            voice_turn_complete_ms=_scale_range(*_CPU_VOICE_COMPLETE, preset_factor),
+            text_turn_first_audio_ms=_scale_range(*_CPU_TEXT_FIRST, preset_factor),
+            text_turn_complete_ms=_scale_range(*_CPU_TEXT_COMPLETE, preset_factor),
+            cold_start_add_ms=_scale_range(*_CPU_COLD_ADD, preset_factor),
+            source_note=(
+                "Warm streaming synthesis measured ~2.0 s for 3.2 s of audio, "
+                "~0.3-0.5 s to first 80 ms chunk; cold start 16.9 s. TTS chunking "
+                "is per sentence for non-streaming engines."
+            ),
+        )
+    )
+    estimates.append(
+        LatencyEstimate(
+            id="edge_preset",
+            label="Edge TTS preset (optional, network)",
+            engine_reference="Edge TTS neural preset via network (never cloning)",
+            basis="network_dependent",
+            reply_assumption=(
+                "Voice turn: short reply (~1-3 s audio). Text turn: two-sentence "
+                "reply (~11-13 s audio). Includes measured LLM first-token time; "
+                "provider and network latency dominate."
+            ),
+            voice_turn_first_audio_ms=LatencyRange(
+                min_ms=_EDGE_VOICE_FIRST[0], max_ms=_EDGE_VOICE_FIRST[1]
+            ),
+            voice_turn_complete_ms=LatencyRange(
+                min_ms=_EDGE_VOICE_COMPLETE[0], max_ms=_EDGE_VOICE_COMPLETE[1]
+            ),
+            text_turn_first_audio_ms=LatencyRange(
+                min_ms=_EDGE_TEXT_FIRST[0], max_ms=_EDGE_TEXT_FIRST[1]
+            ),
+            text_turn_complete_ms=LatencyRange(
+                min_ms=_EDGE_TEXT_COMPLETE[0], max_ms=_EDGE_TEXT_COMPLETE[1]
+            ),
+            cold_start_add_ms=LatencyRange(
+                min_ms=_EDGE_COLD_ADD[0], max_ms=_EDGE_COLD_ADD[1]
+            ),
+            source_note=(
+                "Live voice turn measured 3.5 s first audio; five-prompt medians "
+                "2.53 s first audio / 5.23 s complete with real LLM replies. "
+                "Upstream Edge stalls/timeouts up to ~15 s were observed and "
+                "surface as explicit notices. Requires explicit opt-in."
+            ),
+        )
+    )
+    return estimates
 
 
 def classify_hardware(
@@ -119,6 +430,14 @@ def classify_hardware(
         tts_device = "cpu"
 
     recommended_preset = "piper" if tier == "tier_1_minimal" else "kokoro"
+    latency_estimates = estimate_latency(
+        cpu_cores=cpu_cores,
+        ram_mb=ram_mb,
+        cuda_available=cuda_available,
+        mps_available=mps_available,
+        vram_mb=vram_mb,
+        simd=simd_flags,
+    )
     return HardwareProfile(
         tier=tier,
         tier_label=TIER_LABELS[tier],
@@ -137,6 +456,8 @@ def classify_hardware(
         installed_engines=engines,
         simd=simd_flags,
         accelerators=accel_list,
+        latency_disclaimer=LATENCY_DISCLAIMER,
+        latency_estimates=latency_estimates,
     )
 
 

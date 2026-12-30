@@ -8,6 +8,7 @@ import {
   Loader2,
   Network,
   ShieldAlert,
+  Timer,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,7 +20,32 @@ import {
   useInstallEngineMutation,
 } from '../../app/api';
 import { extractApiError } from '../../app/apiError';
-import type { EngineInfo, EngineInstallJob } from '../../types/voxpilot';
+import type {
+  EngineInfo,
+  EngineInstallJob,
+  LatencyBasis,
+  LatencyRange,
+} from '../../types/voxpilot';
+
+function formatLatencyRange(range: LatencyRange): string {
+  const fmt = (ms: number): string =>
+    ms >= 10000 ? `${(ms / 1000).toFixed(0)} s` : `${(ms / 1000).toFixed(1)} s`;
+  if (range.max_ms < 1000) {
+    return `${range.min_ms}–${range.max_ms} ms`;
+  }
+  return `${fmt(range.min_ms)}–${fmt(range.max_ms)}`;
+}
+
+function latencyBasisLabel(basis: LatencyBasis): string {
+  switch (basis) {
+    case 'measured_reference':
+      return 'Measured on reference class';
+    case 'hardware_scaled':
+      return 'Rough hardware-scaled estimate';
+    case 'network_dependent':
+      return 'Network-dependent estimate';
+  }
+}
 
 function statusBadge(status: EngineInfo['status']): { label: string; className: string } {
   switch (status) {
@@ -204,6 +230,64 @@ export function EnginesTab() {
           SHA-256 verified, and cancellable. Python extras are installed separately with pip.
         </p>
       </section>
+
+      {hardware && hardware.latency_estimates.length > 0 && (
+        <section
+          data-testid="latency-estimates"
+          className="vp-elevated rounded-xl border p-3.5 space-y-3 text-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+              <Timer className="h-4 w-4 text-amber-400" />
+              Latency estimate (experimental)
+            </span>
+            <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-200">
+              not real-time
+            </span>
+          </div>
+          <p className="text-[11px] text-amber-200/90">{hardware.latency_disclaimer}</p>
+          <div className="space-y-2.5">
+            {hardware.latency_estimates.map((estimate) => (
+              <div
+                key={estimate.id}
+                className="rounded-lg border border-[var(--vp-border)] bg-black/10 p-2.5 space-y-1.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="font-semibold">{estimate.label}</span>
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-[var(--vp-muted)]">
+                    {latencyBasisLabel(estimate.basis)}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[var(--vp-muted)]">{estimate.engine_reference}</p>
+                <div className="grid grid-cols-2 gap-y-1 gap-x-2 text-[11px] text-[var(--vp-muted)]">
+                  <span>Voice turn · first audio</span>
+                  <span className="text-right font-mono text-[var(--vp-text)]">
+                    {formatLatencyRange(estimate.voice_turn_first_audio_ms)}
+                  </span>
+                  <span>Voice turn · reply finished</span>
+                  <span className="text-right font-mono text-[var(--vp-text)]">
+                    {formatLatencyRange(estimate.voice_turn_complete_ms)}
+                  </span>
+                  <span>Typed message · first audio</span>
+                  <span className="text-right font-mono text-[var(--vp-text)]">
+                    {formatLatencyRange(estimate.text_turn_first_audio_ms)}
+                  </span>
+                  <span>Typed message · reply finished</span>
+                  <span className="text-right font-mono text-[var(--vp-text)]">
+                    {formatLatencyRange(estimate.text_turn_complete_ms)}
+                  </span>
+                  <span>Cold model load add-on</span>
+                  <span className="text-right font-mono text-[var(--vp-text)]">
+                    {formatLatencyRange(estimate.cold_start_add_ms)}
+                  </span>
+                </div>
+                <p className="text-[10px] text-[var(--vp-muted)]">{estimate.reply_assumption}</p>
+                <p className="text-[10px] text-[var(--vp-muted)]">{estimate.source_note}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {isLoading && <p className="text-xs text-[var(--vp-muted)]">Loading engine catalog…</p>}
 
