@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  useAcknowledgeEngineLicenseMutation,
   useCancelEngineJobMutation,
   useGetEngineJobQuery,
   useGetEnginesQuery,
@@ -59,6 +60,8 @@ function statusBadge(status: EngineInfo['status']): { label: string; className: 
       return { label: 'Weights missing', className: 'bg-sky-500/15 text-sky-300' };
     case 'not_supported':
       return { label: 'Unsupported hardware', className: 'bg-rose-500/15 text-rose-300' };
+    case 'restricted_ack_required':
+      return { label: 'License ack required', className: 'bg-rose-500/15 text-rose-300' };
   }
 }
 
@@ -134,10 +137,14 @@ export function EnginesTab() {
   const { data: hardware } = useGetHardwareQuery();
   const { data: enginesData, isLoading, refetch } = useGetEnginesQuery();
   const [installEngine, { isLoading: starting }] = useInstallEngineMutation();
+  const [acknowledgeLicense, { isLoading: acknowledging }] =
+    useAcknowledgeEngineLicenseMutation();
 
   const [error, setError] = useState<string | null>(null);
   const [consentEngine, setConsentEngine] = useState<EngineInfo | null>(null);
+  const [ackEngine, setAckEngine] = useState<EngineInfo | null>(null);
   const [restrictedAccepted, setRestrictedAccepted] = useState(false);
+  const [ackAccepted, setAckAccepted] = useState(false);
   const [jobIds, setJobIds] = useState<Record<string, string>>({});
 
   const engines = enginesData?.engines ?? [];
@@ -164,6 +171,19 @@ export function EnginesTab() {
     } catch (err) {
       setError(extractApiError(err, 'Could not start engine install'));
       setConsentEngine(null);
+    }
+  };
+
+  const acknowledgeRestricted = async (engine: EngineInfo) => {
+    setError(null);
+    try {
+      await acknowledgeLicense({ engineId: engine.id }).unwrap();
+      setAckEngine(null);
+      setAckAccepted(false);
+      void refetch();
+    } catch (err) {
+      setError(extractApiError(err, 'Could not acknowledge engine license'));
+      setAckEngine(null);
     }
   };
 
@@ -301,8 +321,10 @@ export function EnginesTab() {
             engine.kind === 'local' &&
             engine.compatible_with_hardware &&
             !engine.ready &&
+            !engine.restricted_ack_required &&
             !isGated &&
             engine.install_supported;
+          const canAcknowledge = engine.status === 'restricted_ack_required';
           return (
             <div key={engine.id} className="vp-elevated rounded-xl border p-3.5 space-y-2 text-xs">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -342,6 +364,19 @@ export function EnginesTab() {
                   >
                     <Download className="h-3.5 w-3.5" />
                     Install weights
+                  </button>
+                )}
+                {canAcknowledge && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAckAccepted(false);
+                      setAckEngine(engine);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-rose-400 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-950 hover:bg-rose-300 cursor-pointer"
+                  >
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                    Acknowledge license
                   </button>
                 )}
               </div>
@@ -428,6 +463,75 @@ export function EnginesTab() {
           );
         })}
       </div>
+
+      {ackEngine && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Acknowledge ${ackEngine.display_name} license`}
+        >
+          <div className="vp-surface w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-3 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                <ShieldAlert className="h-4 w-4 text-rose-400" />
+                Acknowledge {ackEngine.display_name} license
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAckEngine(null)}
+                aria-label="Cancel license acknowledgment"
+                className="rounded p-1 hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-[var(--vp-muted)]">
+              Weights are already present on this server. Enabling routing requires accepting
+              the upstream license terms.
+            </p>
+            <div className="rounded-lg border border-[var(--vp-border)] bg-black/10 px-2.5 py-2">
+              <p className="font-medium">License</p>
+              <p className="mt-0.5 text-[var(--vp-muted)]">{ackEngine.license}</p>
+            </div>
+            <div className="space-y-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-rose-200">
+              <p className="inline-flex items-center gap-1.5 font-medium">
+                <ShieldAlert className="h-3.5 w-3.5" />
+                Restricted weights — non-commercial use only
+              </p>
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  aria-label="Accept restricted license"
+                  checked={ackAccepted}
+                  onChange={(e) => setAckAccepted(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  I have read the license above and accept the restricted terms for these weights.
+                </span>
+              </label>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAckEngine(null)}
+                className="rounded-lg border border-[var(--vp-border)] px-3 py-1.5 hover:bg-white/10 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={acknowledging || !ackAccepted}
+                onClick={() => void acknowledgeRestricted(ackEngine)}
+                className="rounded-lg bg-sky-400 px-3 py-1.5 font-semibold text-zinc-950 hover:bg-sky-300 disabled:opacity-50 cursor-pointer"
+              >
+                {acknowledging ? 'Saving…' : 'Acknowledge license'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {consentEngine && (
         <div

@@ -92,6 +92,26 @@ export interface VoiceListResponse {
   voices: VoiceProfile[];
 }
 
+export interface TTSRequest {
+  text: string;
+  voice_id?: string;
+  language?: string;
+  rate?: number;
+  format?: 'wav';
+}
+
+export interface TTSResult {
+  blob: Blob;
+  requestedVoiceId: string;
+  resolvedVoiceId: string;
+  engine: string;
+  mode: 'clone' | 'preset' | 'fallback';
+  language: string;
+  fallbackReason: string;
+  usesNetwork: boolean;
+  audioSeconds: number;
+}
+
 export interface Citation {
   title: string;
   url: string;
@@ -224,6 +244,8 @@ export interface UiNotice {
   id: string;
   level: 'info' | 'warn' | 'error';
   message: string;
+  scope?: 'chat' | 'voice';
+  code?: string;
 }
 
 // ---- LLM providers & models ----
@@ -405,7 +427,8 @@ export type EngineStatus =
   | 'missing_package'
   | 'weights_missing'
   | 'not_supported'
-  | 'remote_disabled';
+  | 'remote_disabled'
+  | 'restricted_ack_required';
 
 export interface EngineInfo {
   id: string;
@@ -437,6 +460,8 @@ export interface EngineInfo {
   remote_disabled: boolean;
   not_supported: boolean;
   install_supported: boolean;
+  restricted_acknowledged?: boolean;
+  restricted_ack_required?: boolean;
 }
 
 export interface EnginesResponse {

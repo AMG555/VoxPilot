@@ -2,6 +2,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type {
   ConversationDetail,
   ConversationSummary,
+  EngineInfo,
   EngineInstallJob,
   EnginesResponse,
   HardwareProfile,
@@ -18,6 +19,8 @@ import type {
   Selection,
   SettingsPatch,
   SettingsPayload,
+  TTSRequest,
+  TTSResult,
   VisionProbeResult,
   VoiceListResponse,
   VoiceProfile,
@@ -90,6 +93,54 @@ export const voxpilotApi = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: ['Voice'],
+    }),
+    synthesizeSpeech: builder.mutation<TTSResult, TTSRequest>({
+      queryFn: async (arg, api) => {
+        const token = (api.getState() as TokenState).chat?.accessToken;
+        const base =
+          import.meta.env.VITE_API_URL ||
+          (typeof window !== 'undefined' ? window.location.origin : '');
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        try {
+          const resp = await fetch(`${base}/api/tts`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(arg),
+          });
+          if (!resp.ok) {
+            let data: unknown = resp.statusText || `HTTP ${resp.status}`;
+            try {
+              data = await resp.json();
+            } catch {
+              // Keep status text when the error body is not JSON.
+            }
+            return { error: { status: resp.status, data } };
+          }
+          const blob = await resp.blob();
+          const mode = resp.headers.get('X-VoxPilot-Voice-Mode') ?? 'preset';
+          return {
+            data: {
+              blob,
+              requestedVoiceId: resp.headers.get('X-VoxPilot-Requested-Voice') ?? '',
+              resolvedVoiceId: resp.headers.get('X-VoxPilot-Resolved-Voice') ?? '',
+              engine: resp.headers.get('X-VoxPilot-Engine') ?? '',
+              mode: mode === 'clone' || mode === 'fallback' ? mode : 'preset',
+              language: resp.headers.get('X-VoxPilot-Language') ?? '',
+              fallbackReason: resp.headers.get('X-VoxPilot-Fallback-Reason') ?? '',
+              usesNetwork: resp.headers.get('X-VoxPilot-Uses-Network') === 'true',
+              audioSeconds: Number(resp.headers.get('X-VoxPilot-Audio-Seconds') ?? 0) || 0,
+            },
+          };
+        } catch (err) {
+          return {
+            error: {
+              status: 'FETCH_ERROR',
+              error: err instanceof Error ? err.message : 'Network request failed',
+            },
+          };
+        }
+      },
     }),
     getConversations: builder.query<ConversationSummary[], void>({
       query: () => '/api/conversations',
@@ -226,6 +277,14 @@ export const voxpilotApi = createApi({
       }),
       invalidatesTags: ['Engine'],
     }),
+    acknowledgeEngineLicense: builder.mutation<{ engine: EngineInfo }, { engineId: string }>({
+      query: ({ engineId }) => ({
+        url: `/api/engines/${encodeURIComponent(engineId)}/acknowledge`,
+        method: 'POST',
+        body: { accept_restricted_license: true },
+      }),
+      invalidatesTags: ['Engine', 'Voice'],
+    }),
     getEngineJob: builder.query<EngineInstallJob, string>({
       query: (jobId) => `/api/engines/jobs/${encodeURIComponent(jobId)}`,
       providesTags: (_res, _err, jobId) => [{ type: 'EngineJob', id: jobId }],
@@ -247,6 +306,7 @@ export const {
   useGetVoicesQuery,
   useImportVoxPersonaMutation,
   useDeleteVoiceMutation,
+  useSynthesizeSpeechMutation,
   useGetConversationsQuery,
   useGetConversationQuery,
   useCreateConversationMutation,
@@ -267,6 +327,7 @@ export const {
   useUpdateSettingsMutation,
   useGetEnginesQuery,
   useInstallEngineMutation,
+  useAcknowledgeEngineLicenseMutation,
   useGetEngineJobQuery,
   useCancelEngineJobMutation,
 } = voxpilotApi;
