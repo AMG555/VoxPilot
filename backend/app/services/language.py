@@ -302,10 +302,340 @@ def resolve_language(
     return LanguageResolution(tag=normalize_language_tag(default), source="default")
 
 
+_GENERIC_SPOKEN_HINT = (
+    "Use natural everyday spoken language as native speakers actually talk on a call, "
+    "not textbook or written prose; match the caller's dialect and register when evident."
+)
+
+# Region/dialect-focused spoken-style guidance. Default tags such as en-US, es-ES
+# and ar-SA are also assigned to base-language STT results, so those hints tell
+# the model to mirror clear caller cues instead of forcing one regional flavour.
+_SPOKEN_LANGUAGE_HINTS: dict[str, str] = {
+    "en-us": (
+        "Use relaxed, natural everyday English like a real person talking on a call, not formal "
+        "written English or a translated textbook. Use natural contractions and light "
+        "conversational phrasing, and mirror the caller's variety (American, Indian, British, "
+        "etc.) and register when evident; if there are no cues, use neutral everyday English "
+        "without forced slang."
+    ),
+    "en-in": (
+        "Use natural everyday Indian English as people actually speak it: simple, relaxed wording, "
+        "light Indian English expressions and local terms (hill station, homestay, auto) where "
+        "natural; no forced American slang or fake accent."
+    ),
+    "en-gb": (
+        "Use natural everyday British English with light British wording and expressions where it "
+        "fits; keep it relaxed, not posh and not forced slang."
+    ),
+    "en-au": (
+        "Use natural everyday Australian English with light Australian wording where it fits; "
+        "keep it relaxed, never exaggerated slang."
+    ),
+    "en-ca": (
+        "Use natural everyday Canadian English with friendly, relaxed wording and light Canadian "
+        "usage where it fits."
+    ),
+    "ml-in": (
+        "Use natural everyday conversational Malayalam as spoken in Kerala, not literary or "
+        "newspaper Malayalam: short natural spoken verb forms, light particles where natural "
+        "(അതെ, ശരി, പിന്നെ, എന്നാൽ, പോകാം, അല്ലേ) and everyday English loanwords written in "
+        "Malayalam script (ടാക്സി, ഹോട്ടൽ, ബസ്) only where a local would naturally use them. "
+        "Default to friendly-polite നിങ്ങൾ unless the caller uses നീ."
+    ),
+    "hi-in": (
+        "Use natural everyday conversational Hindi (बोलचाल की सहज हिंदी) like a friendly person on "
+        "a call, not formal or Sanskritized textbook Hindi: light natural particles where they fit "
+        "(हाँ, तो, अच्छा, ना, ही) and common Hinglish words written in Devanagari (होटल, ट्रिप, "
+        "टैक्सी) only where natural. Default to polite आप unless the caller uses तुम/तू, and avoid "
+        "slang unless the caller uses it."
+    ),
+    "ta-in": (
+        "Use natural everyday spoken Tamil (பேச்சுத் தமிழ்) as spoken in Tamil Nadu, not literary or "
+        "formal written Tamil: light natural particles where they fit (சரி, வாங்க, போகலாம், இருக்கு, "
+        "இல்லையா) and common English loanwords written in Tamil script only where natural. Default "
+        "to polite நீங்க unless the caller is casual."
+    ),
+    "te-in": (
+        "Use natural everyday spoken Telugu as people talk at home and on calls, not literary or "
+        "formal written Telugu; keep common English loanwords in Telugu script where natural. "
+        "Default to friendly-polite forms unless the caller is casual."
+    ),
+    "kn-in": (
+        "Use natural everyday spoken Kannada as people talk at home and on calls, not literary or "
+        "formal written Kannada; keep common English loanwords in Kannada script where natural. "
+        "Default to friendly-polite forms unless the caller is casual."
+    ),
+    "bn-in": (
+        "Use natural everyday spoken Bengali as people talk in conversation, not literary or "
+        "newspaper Bengali; keep common English loanwords in Bengali script where natural. "
+        "Default to friendly-polite forms (আপনি) unless the caller is casual."
+    ),
+    "mr-in": (
+        "Use natural everyday spoken Marathi as people talk in conversation, not literary or "
+        "formal written Marathi; keep common English loanwords in Devanagari where natural. "
+        "Default to friendly-polite forms unless the caller is casual."
+    ),
+    "gu-in": (
+        "Use natural everyday spoken Gujarati as people talk in conversation, not literary or "
+        "formal written Gujarati; keep common English loanwords in Gujarati script where natural. "
+        "Default to friendly-polite forms unless the caller is casual."
+    ),
+    "pa-in": (
+        "Use natural everyday spoken Punjabi as people talk in conversation, not literary or "
+        "formal written Punjabi; keep common English loanwords in Gurmukhi where natural. "
+        "Default to friendly-polite forms unless the caller is casual."
+    ),
+    "as-in": (
+        "Use natural everyday spoken Assamese as people talk in conversation, not literary or "
+        "formal written Assamese; keep common English loanwords in Assamese script where natural. "
+        "Default to friendly-polite forms unless the caller is casual."
+    ),
+    "or-in": (
+        "Use natural everyday spoken Odia as people talk in conversation, not literary or formal "
+        "written Odia; keep common English loanwords in Odia script where natural. Default to "
+        "friendly-polite forms unless the caller is casual."
+    ),
+    "si-lk": (
+        "Use natural everyday spoken Sinhala as people talk in conversation, not stiff literary "
+        "Sinhala; keep common English loanwords in Sinhala script where natural. Default to "
+        "friendly-polite forms unless the caller is casual."
+    ),
+    "si": (
+        "Use natural everyday spoken Sinhala as people talk in conversation, not stiff literary "
+        "Sinhala; keep common English loanwords in Sinhala script where natural."
+    ),
+    "ur-pk": (
+        "Use natural everyday conversational Urdu as people actually speak it, not stiff literary "
+        "Urdu; match the caller's polite/casual register (default polite آپ if unclear) and keep "
+        "common English loanwords in Urdu script."
+    ),
+    "ar-sa": (
+        "Use clear, simple, warm Modern Standard Arabic (فصحى مبسطة) for any Arabic speaker, in "
+        "a natural conversational voice-call tone: not stiff classical prose, and not a regional "
+        "colloquial dialect. Even in a live call, stay in neutral MSA and do not switch to "
+        "Egyptian, Levantine, or Gulf colloquial; avoid dialect words like أيوه، إيه، كمان، "
+        "عشان، معاك، دافية unless the caller clearly writes in that dialect. Use MSA grammar "
+        "all the way through even in casual sentences: for example ستحتاج إلى إحضار ملابس دافئة "
+        "or يجب أن تُحضر ملابس دافئة, not لازم تجيب معك; avoid colloquial grammar patterns such "
+        "as لازم + present-tense verb, عايز, تبغى, بغيت, or وخد. If the caller's dialect or MSA "
+        "register is clear, mirror it."
+    ),
+    "ar-eg": (
+        "Use natural Egyptian Arabic (عامية مصرية) as spoken in Cairo, not stiff MSA or written "
+        "prose."
+    ),
+    "ar-ae": "Use natural Gulf Arabic (خليجي) as spoken in the Gulf, not stiff MSA or Egyptian.",
+    "ar-qa": "Use natural Gulf Arabic (خليجي) as spoken in the Gulf, not stiff MSA or Egyptian.",
+    "ar-kw": "Use natural Gulf Arabic (خليجي) as spoken in the Gulf, not stiff MSA or Egyptian.",
+    "ar-bh": "Use natural Gulf Arabic (خليجي) as spoken in the Gulf, not stiff MSA or Egyptian.",
+    "ar-om": "Use natural Omani Arabic as spoken in Oman, not stiff MSA or written prose.",
+    "ar-jo": (
+        "Use natural Levantine Arabic (شامي) as spoken in Jordan and the Levant, not stiff MSA."
+    ),
+    "ar-lb": (
+        "Use natural Levantine Arabic (شامي) as spoken in Lebanon and the Levant, not stiff MSA."
+    ),
+    "ar-sy": (
+        "Use natural Levantine Arabic (شامي) as spoken in Syria and the Levant, not stiff MSA."
+    ),
+    "ar-ps": (
+        "Use natural Levantine Arabic (شامي) as spoken in Palestine and the Levant, not stiff MSA."
+    ),
+    "ar-ma": (
+        "Use natural Moroccan Darija (الدارجة المغربية) as spoken in Morocco, not stiff MSA or "
+        "written prose."
+    ),
+    "ar-dz": (
+        "Use natural Algerian Darja (الدارجة الجزائرية) as spoken in Algeria, not stiff MSA."
+    ),
+    "ar-tn": "Use natural Tunisian Arabic (التونسي) as spoken in Tunisia, not stiff MSA.",
+    "ar-ly": "Use natural Libyan Arabic as spoken in Libya, not stiff MSA or written prose.",
+    "ar-sd": "Use natural Sudanese Arabic as spoken in Sudan, not stiff MSA or written prose.",
+    "ar-iq": "Use natural Iraqi Arabic (اللهجة العراقية) as spoken in Iraq, not stiff MSA.",
+    "es-es": (
+        "Use natural everyday conversational Spanish as native speakers actually speak it, with "
+        "light everyday expressions where they fit and the caller's tú/usted exactly; if unclear, "
+        "default to polite usted. Mirror the caller's regional variety (Spain, Mexico, Latin "
+        "America) when evident; avoid textbook phrasing."
+    ),
+    "es-mx": (
+        "Use natural conversational Latin American Spanish as spoken in Mexico, not textbook "
+        "Spanish; keep the caller's tú/usted (default polite usted if unclear) and light local "
+        "phrasing where natural."
+    ),
+    "es-ar": (
+        "Use natural conversational Rioplatense Spanish as spoken in Argentina, not textbook "
+        "Spanish; match the caller's register (default polite usted if unclear) and light local "
+        "phrasing."
+    ),
+    "fr-fr": (
+        "Use natural everyday spoken French with light conversational phrasing (bon, alors, du "
+        "coup) only where it fits; keep the caller's tu/vous exactly (default polite vous if "
+        "unclear) and avoid stiff written French."
+    ),
+    "fr-ca": (
+        "Use natural everyday conversational French as spoken in Canada, not stiff written French; "
+        "keep the caller's tu/vous (default polite vous if unclear)."
+    ),
+    "de-de": (
+        "Use natural everyday spoken German with light conversational phrasing (also, klar, "
+        "übrigens) only where it fits; keep the caller's du/Sie exactly (default polite Sie if "
+        "unclear) and avoid stiff written German."
+    ),
+    "pt-br": (
+        "Use natural everyday conversational Brazilian Portuguese as people actually speak, with "
+        "light conversational phrasing and the caller's register, not textbook Portuguese."
+    ),
+    "pt-pt": (
+        "Use natural everyday conversational European Portuguese as people actually speak, with "
+        "light conversational phrasing and the caller's register, not textbook Portuguese."
+    ),
+    "it-it": (
+        "Use natural everyday conversational Italian as people actually speak, with light natural "
+        "expressions and the caller's tu/Lei register (default polite Lei if unclear), not "
+        "textbook Italian."
+    ),
+    "ru-ru": (
+        "Use natural everyday conversational Russian as people actually speak, with light natural "
+        "particles and the caller's ты/вы register (default polite вы if unclear), not stiff "
+        "written Russian."
+    ),
+    "uk-ua": (
+        "Use natural everyday conversational Ukrainian as people actually speak, with light "
+        "natural particles and the caller's ти/ви register (default polite ви if unclear), not "
+        "stiff written Ukrainian."
+    ),
+    "tr-tr": (
+        "Use natural everyday conversational Turkish as people actually speak, matching the "
+        "caller's formal/informal register (default polite siz if unclear), not textbook Turkish."
+    ),
+    "id-id": (
+        "Use natural everyday conversational Indonesian as people actually speak, with light "
+        "particles (kok, ya, sih) only where natural and the caller's register (default polite "
+        "forms if unclear), not textbook Indonesian."
+    ),
+    "ms-my": (
+        "Use natural everyday conversational Malay as people actually speak, with light natural "
+        "particles and the caller's register (default polite forms if unclear), not textbook Malay."
+    ),
+    "vi-vn": (
+        "Use natural everyday conversational Vietnamese as people actually speak, with the "
+        "caller's natural particles and address terms (default friendly polite forms if unclear), "
+        "not stiff written Vietnamese."
+    ),
+    "th-th": (
+        "Use natural everyday conversational Thai as people actually speak, with natural polite "
+        "particles (ครับ/ค่ะ) and the caller's register (default polite forms if unclear), not "
+        "stiff written Thai."
+    ),
+    "ja-jp": (
+        "Use natural spoken Japanese at the caller's politeness level (です/ます or casual; "
+        "default polite です/ます if unclear), with light sentence-ending particles like ね/よ "
+        "only where natural, not stiff written prose."
+    ),
+    "ko-kr": (
+        "Use natural spoken Korean at the caller's politeness level (해요체/합쇼체 or casual; "
+        "default polite 해요체 if unclear), with natural conversational endings, not textbook or "
+        "written prose."
+    ),
+    "zh-cn": (
+        "Use natural spoken Mandarin Chinese as people actually talk, with light particles like "
+        "呢/吧/啊 only where natural, common loanwords and names in Chinese characters, and not "
+        "stiff written Chinese."
+    ),
+    "zh-tw": (
+        "Use natural spoken Mandarin Chinese as people actually talk in Taiwan, with light "
+        "particles where natural, Taiwan usage and Chinese-character loanwords where they fit, "
+        "not stiff written Chinese."
+    ),
+    "zh-hk": (
+        "Use natural colloquial spoken Cantonese (廣東話口語) as spoken in Hong Kong, not written "
+        "Standard Chinese or Mandarin; write English names and loanwords in Chinese characters "
+        "as a Hong Kong speaker would say them, with no Latin letters unless the caller mixes "
+        "Latin script."
+    ),
+    "yue-hk": (
+        "Use natural colloquial spoken Cantonese (廣東話口語) as spoken in Hong Kong, not written "
+        "Standard Chinese or Mandarin; write English names and loanwords in Chinese characters "
+        "as a Hong Kong speaker would say them, with no Latin letters unless the caller mixes "
+        "Latin script."
+    ),
+    "zh-sg": (
+        "Use natural spoken Mandarin Chinese as people actually talk in Singapore, with light "
+        "particles where natural, common loanwords and names in Chinese characters, not stiff "
+        "written Chinese."
+    ),
+    "he-il": (
+        "Use natural everyday spoken Hebrew as people actually talk, not stiff literary or "
+        "biblical Hebrew; match the caller's register and write common English names and "
+        "loanwords in Hebrew script, with no Latin letters unless the caller mixes Latin script."
+    ),
+    "fa-ir": (
+        "Use natural everyday spoken Persian as people actually talk in Tehran, with natural "
+        "colloquial contractions where they fit and polite شما unless the caller uses تو, not "
+        "stiff written Persian."
+    ),
+    "nl-nl": (
+        "Use natural everyday spoken Dutch as people actually talk, with light conversational "
+        "phrasing where it fits and the caller's je/u register, not stiff written Dutch."
+    ),
+    "pl-pl": (
+        "Use natural everyday spoken Polish as people actually talk, not stiff written Polish; "
+        "match the caller's register (default polite pan/pani forms if unclear)."
+    ),
+    "sw-ke": (
+        "Use natural everyday spoken Swahili as people actually talk, not stiff textbook Swahili; "
+        "default to friendly polite forms and match the caller's register."
+    ),
+    "da-dk": (
+        "Use natural everyday spoken Danish as people actually talk, with light conversational "
+        "phrasing and the caller's du/De register, not stiff written Danish."
+    ),
+    "fi-fi": (
+        "Use natural everyday spoken Finnish as people actually talk, not stiff written Finnish; "
+        "match the caller's sinä/te register."
+    ),
+    "el-gr": (
+        "Use natural everyday spoken Greek as people actually talk, with light conversational "
+        "phrasing and the caller's εσύ/εσείς register (default polite εσείς if unclear), not "
+        "stiff written Greek."
+    ),
+    "no-no": (
+        "Use natural everyday spoken Norwegian as people actually talk, with light conversational "
+        "phrasing and the caller's du/De register, not stiff written Norwegian."
+    ),
+    "sv-se": (
+        "Use natural everyday spoken Swedish as people actually talk, with light conversational "
+        "phrasing and the caller's du/ni register, not stiff written Swedish."
+    ),
+}
+
+
+def spoken_language_hint(language: str) -> str:
+    """Return natural spoken-register guidance for a target BCP-47 tag."""
+    tag = normalize_language_tag(language)
+    if tag == UND_LANGUAGE:
+        return _GENERIC_SPOKEN_HINT
+    lowered = tag.lower()
+    if lowered in _SPOKEN_LANGUAGE_HINTS:
+        return _SPOKEN_LANGUAGE_HINTS[lowered]
+    parts = lowered.split("-")
+    primary = parts[0]
+    region = next((part for part in parts[1:] if len(part) == 2), None)
+    if region is not None:
+        regional = _SPOKEN_LANGUAGE_HINTS.get(f"{primary}-{region}")
+        if regional is not None:
+            return regional
+    return _SPOKEN_LANGUAGE_HINTS.get(primary, _GENERIC_SPOKEN_HINT)
+
+
 def prompt_directive(language: str, source: LanguageSource | str = "default") -> str:
     name = language_display_name(language)
     tag = normalize_language_tag(language)
-    directive = f"Reply in {name} ({tag}). Keep spoken phrasing natural for that language."
+    directive = (
+        f"Important: reply only in {name} ({tag}) for this turn, even if earlier "
+        f"messages used another language. {spoken_language_hint(tag)}"
+    )
     if str(source) in {"default", "auto"} or tag == DEFAULT_LANGUAGE:
         directive += " If the user explicitly asks for another language, follow the user's request."
     return directive

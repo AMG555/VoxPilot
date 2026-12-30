@@ -3,6 +3,8 @@ from __future__ import annotations
 import pytest
 
 from app.services.language import (
+    _SPOKEN_LANGUAGE_HINTS,
+    LANGUAGE_NAMES,
     UND_LANGUAGE,
     detect_script_hint,
     language_matches,
@@ -12,6 +14,7 @@ from app.services.language import (
     preview_greeting,
     prompt_directive,
     resolve_language,
+    spoken_language_hint,
 )
 
 
@@ -113,6 +116,56 @@ def test_matching_and_display_helpers() -> None:
 
     prompt = prompt_directive("ml-IN", "script")
     assert "Malayalam" in prompt and "ml-IN" in prompt
+    assert "conversational Malayalam" in prompt
+    assert "ടാക്സി" in prompt
     greeting = preview_greeting("ml-IN", "Anjali")
     assert "Anjali" in greeting
     assert "നമസ്കാരം" in greeting
+
+
+def test_spoken_language_hints_cover_dialects_and_register() -> None:
+    hindi = prompt_directive("hi-IN", "stt")
+    assert "conversational Hindi" in hindi
+    assert "Devanagari" in hindi
+    assert "polite आप" in hindi
+
+    tamil = spoken_language_hint("ta-IN")
+    assert "spoken Tamil" in tamil
+    assert "polite நீங்க" in tamil
+
+    egyptian = prompt_directive("ar-EG", "directive")
+    assert "Egyptian Arabic" in egyptian
+    assert "عامية مصرية" in egyptian
+
+    gulf = spoken_language_hint("ar-AE")
+    assert "Gulf Arabic" in gulf
+
+    neutral_arabic = spoken_language_hint("ar-SA")
+    assert "Modern Standard Arabic" in neutral_arabic
+    assert "أيوه" in neutral_arabic
+    assert "Even in a live call" in neutral_arabic
+    assert "كمان" in neutral_arabic
+
+    spanish = spoken_language_hint("es-ES")
+    assert "default to polite usted" in spanish
+    french = spoken_language_hint("fr-FR")
+    assert "default polite vous" in french
+    german = spoken_language_hint("de-DE")
+    assert "default polite Sie" in german
+
+    indian_english = spoken_language_hint("en-IN")
+    assert "Indian English" in indian_english
+
+    cantonese = prompt_directive("zh-HK", "directive")
+    assert "Cantonese" in cantonese
+    assert "Standard Chinese" in cantonese
+    assert "no Latin letters" in cantonese
+
+    # Every catalog language has dedicated spoken-style guidance (no generic
+    # fallback) and script-qualified tags resolve to their regional hint.
+    for primary in LANGUAGE_NAMES:
+        tag = normalize_language_tag(primary)
+        assert tag.lower() in _SPOKEN_LANGUAGE_HINTS, tag
+    assert "Taiwan" in spoken_language_hint("zh-Hant-TW")
+    assert "neutral everyday English" in spoken_language_hint("en-US")
+    assert "textbook or written prose" in spoken_language_hint("zz-ZZ")

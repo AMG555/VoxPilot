@@ -14,7 +14,7 @@ import httpx
 
 from app.config import Settings
 from app.db.repositories import ConversationRepository
-from app.services.language import prompt_directive
+from app.services.language import DEFAULT_LANGUAGE, normalize_language_tag, prompt_directive
 from app.services.llm_adapters import (
     LLMAdapter,
     LLMStreamOptionsUnsupportedError,
@@ -39,6 +39,31 @@ BASE_SYSTEM_PROMPT = (
     "inspect user-attached images when present, "
     "and format written answers cleanly with Markdown. When speaking aloud, keep phrasing natural "
     "and direct without reading raw URLs. Reply in the user's language."
+)
+
+VOICE_MODE_SYSTEM_DIRECTIVE = (
+    "Live voice call: the user hears your reply spoken aloud. Talk like a real, warm native "
+    "speaker chatting on a phone call, natural and human, never like a textbook, written essay, "
+    "or literal translation. Use everyday spoken words, natural contractions where the language "
+    "has them, and only light discourse particles or idioms where native speakers would use them; "
+    "never overdo slang or caricature. Use terms and loanwords the way people in that language "
+    "and region actually say them instead of translating English word-for-word, and mirror the "
+    "caller's dialect and formality (for example tu/vous, du/Sie, tú/usted, casual or polite "
+    "Japanese, आप/तुम) rather than switching register; default to friendly-polite forms unless "
+    "the caller is casual. Write the whole reply in the language's native script when it has one, "
+    "including common English loanwords written in that script, with no Latin letters unless the "
+    "caller mixes Latin script. Write numbers, prices, dates, times, and units as words the way "
+    "you would say them aloud (for example 'four thousand rupees', not '4000'). Keep replies "
+    "conversational and short: at most two short sentences, plain text only, with no Markdown, "
+    "bullet lists, numbered lists, or headings unless the user explicitly asks for a list or "
+    "detailed explanation."
+)
+
+VOICE_MODE_USER_REMINDER = (
+    "Live voice call: answer in at most two short plain-text sentences without Markdown or lists "
+    "unless the user explicitly asks for more. Sound like a real native speaker talking naturally "
+    "on a phone call, with everyday spoken wording, not formal/textbook or translated phrasing; "
+    "keep the caller's dialect, register, and native script, and write numbers as words."
 )
 
 SUMMARY_SYSTEM_PROMPT = (
@@ -181,6 +206,29 @@ def _build_history_messages(
     return out
 
 
+def _append_latest_user_note(messages: list[dict[str, Any]], note: str) -> None:
+    """Append an in-flight instruction to the latest user message.
+
+    Some OpenAI-compatible models follow the newest user message far more
+    reliably than a system instruction, especially when earlier history is in
+    another language or style. The stored conversation message stays untouched.
+    """
+    for index in range(len(messages) - 1, 0, -1):
+        message = messages[index]
+        if message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, list):
+            messages[index] = {
+                **message,
+                "content": [*content, {"type": "text", "text": note}],
+            }
+        elif isinstance(content, str):
+            merged = f"{content}\n\n{note}" if content else note
+            messages[index] = {**message, "content": merged}
+        return
+
+
 @dataclass(slots=True)
 class Citation:
     title: str
@@ -263,6 +311,7 @@ class AgentOrchestrator:
         ephemeral_frames: list[dict[str, Any]] | None = None,
         cancel_event: asyncio.Event | None = None,
         eager_speech_chunks: bool = True,
+        voice_mode: bool = False,
     ) -> OrchestratorResult:
         conv = await repo.get_conversation(conversation_id)
         if conv is None:
@@ -301,6 +350,8 @@ class AgentOrchestrator:
         if custom_persona:
             system_content += f"\n\nPersona instructions:\n{custom_persona}"
         system_content += "\n\n" + prompt_directive(language, language_source)
+        if voice_mode:
+            system_content += "\n\n" + VOICE_MODE_SYSTEM_DIRECTIVE
         if conv.get("summary"):
             system_content += f"\n\nConversation memory:\n{conv['summary']}"
 
@@ -308,6 +359,17 @@ class AgentOrchestrator:
         messages.extend(
             _build_history_messages(history, ephemeral_frames=ephemeral_frames)
         )
+        reminders: list[str] = []
+        if not (
+            str(language_source) in {"default", "auto"}
+            and normalize_language_tag(language) == DEFAULT_LANGUAGE
+        ):
+            reminders.append(f"Language requirement: {prompt_directive(language, language_source)}")
+        if voice_mode:
+            reminders.append(VOICE_MODE_USER_REMINDER)
+        if reminders:
+            _append_latest_user_note(messages, "[" + " ".join(reminders) + "]")
+
         citations_by_url: dict[str, Citation] = {}
         total_prompt_tokens = 0
         total_completion_tokens = 0

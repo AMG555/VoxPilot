@@ -66,12 +66,14 @@ class _StubRemoteSTT:
 class _StubOrchestrator:
     def __init__(self) -> None:
         self.last_language: str | None = None
+        self.last_voice_mode: bool | None = None
         self._turns = 0
 
     async def run_turn(
         self, *, repo, conversation_id: str, on_delta, language: str = "en-US", **_: Any
     ) -> OrchestratorResult:
         self.last_language = language
+        self.last_voice_mode = bool(_.get("voice_mode", False))
         await on_delta("Reply ")
         await on_delta("text")
         self._turns += 1
@@ -131,6 +133,89 @@ def _configure_rescue(app: Any, *, enabled: bool = True) -> None:
         enabled=enabled, base_url="https://stt.example", model="whisper-1"
     )
     runtime.stt_remote_rescue = STTRemoteRescueConfig(enabled=enabled, min_audio_seconds=0.25)
+
+
+def test_ws_explicit_language_directive_passed_to_stt(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path, access_token="tok", vad_silence_ms=64)
+    app = create_app(settings=settings, probe_gpu=False)
+    with TestClient(app) as client:
+        stt = _StubSTT()
+        remote = _StubRemoteSTT()
+        orchestrator = _StubOrchestrator()
+        app.state.stt = stt
+        app.state.remote_stt_client = remote
+        app.state.orchestrator = orchestrator
+        _configure_rescue(app)
+
+        with client.websocket_connect("/ws?token=tok") as ws:
+            ws.send_text(json.dumps({"type": "start_session", "conversation_id": "conv-rescue-5"}))
+            assert json.loads(ws.receive_text())["type"] == "session_ready"
+            ws.send_text(
+                json.dumps({"type": "set_config", "speak": False, "language_directive": "ml-IN"})
+            )
+            assert json.loads(ws.receive_text())["type"] == "config_updated"
+
+            events = _audio_turn(ws)
+            transcript = next(e for e in events if e.get("type") == "transcript")
+            assert transcript["language"] == "ml-IN"
+            assert transcript["language_source"] == "directive"
+            assert stt.last_language == "ml-IN"
+            assert orchestrator.last_language == "ml-IN"
+            assert remote.calls == 0
+
+            # When local STT is unavailable, remote rescue receives the explicit tag too.
+            stt.mode = "unavailable"
+            events2 = _audio_turn(ws)
+            transcript2 = next(e for e in events2 if e.get("type") == "transcript")
+            assert transcript2["language"] == "ml-IN"
+            assert transcript2["language_source"] == "directive"
+            assert remote.languages == ["ml-IN"]
+
+
+def test_ws_audio_turn_enables_voice_mode_and_text_turn_does_not(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path, access_token="tok", vad_silence_ms=64)
+    app = create_app(settings=settings, probe_gpu=False)
+    with TestClient(app) as client:
+        stt = _StubSTT()
+        remote = _StubRemoteSTT()
+        orchestrator = _StubOrchestrator()
+        app.state.stt = stt
+        app.state.remote_stt_client = remote
+        app.state.orchestrator = orchestrator
+        _configure_rescue(app)
+
+        with client.websocket_connect("/ws?token=tok") as ws:
+            ws.send_text(
+                json.dumps({"type": "start_session", "conversation_id": "conv-voice-mode"})
+            )
+            assert json.loads(ws.receive_text())["type"] == "session_ready"
+            ws.send_text(json.dumps({"type": "set_config", "speak": False}))
+            assert json.loads(ws.receive_text())["type"] == "config_updated"
+
+            _audio_turn(ws)
+            assert orchestrator.last_voice_mode is True
+
+            ws.send_text(
+                json.dumps(
+                    {
+                        "type": "text_turn",
+                        "text": "Typed hello",
+                        "web_search": False,
+                        "speak": False,
+                    }
+                )
+            )
+            for _ in range(60):
+                msg = ws.receive()
+                if msg.get("bytes") is not None:
+                    continue
+                text = msg.get("text")
+                if text is None:
+                    continue
+                data = json.loads(text)
+                if data["type"] == "audio_complete":
+                    break
+            assert orchestrator.last_voice_mode is False
 
 
 def test_ws_remote_rescue_when_local_unavailable(tmp_path: Path) -> None:
