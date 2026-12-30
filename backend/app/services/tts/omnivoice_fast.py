@@ -30,7 +30,7 @@ import math
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -56,7 +56,7 @@ class _UncondGraph:
         self._mask_none = {"full_attention": None}
         self._static_embeds = sample_embeds.detach().clone().contiguous()
 
-        stream = torch.cuda.Stream()  # type: ignore[no-untyped-call]
+        stream: Any = cast(Any, torch.cuda).Stream()
         stream.wait_stream(torch.cuda.current_stream())
         with torch.cuda.stream(stream):
             for _ in range(_GRAPH_WARMUP_RUNS):
@@ -69,7 +69,7 @@ class _UncondGraph:
         torch.cuda.current_stream().wait_stream(stream)
         torch.cuda.synchronize()
 
-        self._graph = torch.cuda.CUDAGraph()  # type: ignore[no-untyped-call]
+        self._graph: Any = cast(Any, torch.cuda).CUDAGraph()
         # Only this thread's work belongs to the capture; unrelated CUDA work on
         # other streams/threads must not abort an otherwise valid capture.
         with torch.cuda.graph(self._graph, capture_error_mode="thread_local"):
@@ -95,7 +95,7 @@ class _UncondGraph:
 
     def logits(self, embeds: Any) -> Any:
         self._static_embeds.copy_(embeds)
-        self._graph.replay()  # type: ignore[no-untyped-call]
+        self._graph.replay()
         return self._logits
 
 
