@@ -420,4 +420,6 @@ Review the licenses of any optional engine or weight before deploying VoxPilot a
 
 Licensed under the **GNU Affero General Public License v3.0 only** (`AGPL-3.0-only`). See [LICENSE](LICENSE).
 
+Release history and version notes: [CHANGELOG.md](CHANGELOG.md).
+
 If you run a modified version of VoxPilot as a network service, AGPL-3.0 requires you to make the corresponding source code available to its users.
