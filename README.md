@@ -68,7 +68,7 @@ The chat footer in the screenshot reflects that verification conversation's live
 
 ## Install
 
-**Requirements:** Python 3.11+ and Node.js 18+ (LTS) on the machine running the installer. There are **no published prebuilt binaries yet** — the one-click flows download the repository source and build locally. Cloning model weights are not downloaded by the installer and are installed later from **Settings → Engines**.
+**Requirements:** Python 3.11+ and Node.js 18+ (LTS) on the machine running the installer. If one is missing, the Windows and macOS/Linux installers can offer to install it — `winget` on Windows, Homebrew or `apt-get`/`dnf`/`pacman`/`zypper` on macOS/Linux — or opt in up front with `-InstallPrereqs` / `--install-prereqs`. There are **no published prebuilt binaries yet** — the one-click flows download the repository source and build locally. Cloning model weights are not downloaded by the installer and are installed later from **Settings → Engines**.
 
 ### Single-click from a checkout (recommended)
 
@@ -81,6 +81,16 @@ The chat footer in the screenshot reflects that verification conversation's live
 After install, VoxPilot listens on `http://127.0.0.1:8000` and opens in your browser. The backend serves the built `frontend/dist` UI, so no separate frontend server is needed. If `VOXPILOT_PORT` is already serving a healthy VoxPilot, the start scripts just open the browser; if another program holds the port, they stop with a clear error.
 
 > `.command` files are a macOS convenience; on Linux run `bash scripts/install.sh` from a terminal. Debian/Ubuntu may need `sudo apt install python3-venv` first.
+>
+> Missing Python or Node.js? In an interactive window the installer can ask before using `winget`, Homebrew, or your Linux package manager. For unattended runs, pass `-InstallPrereqs` (Windows) or `--install-prereqs` (macOS/Linux); otherwise it stops with copy-paste manual instructions.
+
+### Uninstall later
+
+Double-click `Uninstall VoxPilot.bat` (Windows) or `Uninstall VoxPilot.command` (macOS), or run `bash scripts/uninstall.sh` on Linux.
+
+- Default: stops the matching VoxPilot process, removes shortcuts it owns, and deletes generated runtime/build files. In a source checkout the source tree, `.env`, and `backend/data` stay. In a remote install the program files are removed and only `.env`, `backend/data`, and a hidden marker remain.
+- Full removal: add `-PurgeData` (Windows) or `--purge-data` (macOS/Linux) to also delete `.env` and local data inside the install folder. If the data folder is a custom `VOXPILOT_DATA_DIR` outside the install folder, it is **never** deleted automatically; the uninstaller prints its path.
+- Remote installs use the same flags via `irm .../scripts/uninstall.ps1` / `curl .../scripts/uninstall.sh` (see [docs/install.md](docs/install.md#uninstall)).
 
 ### Remote one-line install (downloads source from GitHub)
 
@@ -100,7 +110,7 @@ curl -fsSL https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/instal
 
 Installs to `${XDG_DATA_HOME:-$HOME/.local/share}/VoxPilot` (usually `~/.local/share/VoxPilot`).
 
-Both remote installers need Python 3.11+, Node.js 18+, and network access to PyPI, npm, and GitHub. They build locally; they do not verify a release signature.
+Both remote installers need Python 3.11+, Node.js 18+, and network access to PyPI, npm, and GitHub. They build locally; they do not verify a release signature. To opt into automatic prerequisite installation, run the Windows script with `-InstallPrereqs` or the Unix one-liner with `curl ... | bash -s -- --install-prereqs` (piped input is non-interactive, so the Unix installer does not prompt for it).
 
 ### Installer options
 
@@ -111,10 +121,12 @@ Both remote installers need Python 3.11+, Node.js 18+, and network access to PyP
 | `-NoShortcuts` | `--no-shortcuts` | Do not create Desktop/Start Menu/application-menu launchers |
 | `-NoLaunch` | `--no-launch` | Install only; do not start VoxPilot |
 | `-InstallDir DIR` | env `VOXPILOT_INSTALL_DIR` | Target folder in remote-download mode |
+| `-InstallPrereqs` | `--install-prereqs` | Try to install missing Python 3.11+ or Node.js 18+ with `winget` / Homebrew / `apt-get` / `dnf` / `pacman` / `zypper` |
+| `-NoPrompt` | `--no-prompt` | Never ask before installing prerequisites; stop with manual instructions instead unless `-InstallPrereqs` / `--install-prereqs` was also passed |
 
 Start-script browser opening can be suppressed with `-NoBrowser` (Windows) or `--no-browser` / `VOXPILOT_NO_BROWSER=1` on either platform.
 
-Full walkthrough, update/uninstall steps, manual setup, and troubleshooting: **[docs/install.md](docs/install.md)**.
+Full walkthrough, update/uninstall/remote-purge commands, manual setup, and troubleshooting: **[docs/install.md](docs/install.md)**.
 
 ### Docker Compose (server + SearXNG + Caddy HTTPS for phones)
 
@@ -321,7 +333,7 @@ VoxPilot Backend (FastAPI + SQLite WAL, user_version 4)
 - `.env.example` covers host/port/data dir, access token, CORS origins, LLM provider/model/pricing, web search, STT/TTS defaults, VAD thresholds and silence timeout, secret key, language directive, fallback mode, and Edge TTS consent.
 - **Runtime settings live in SQLite `app_settings`** and win after first start. LLM/remote speech API keys are encrypted with Fernet (`VOXPILOT_SECRET_KEY` or generated `<data_dir>/.voxpilot.key`) and exposed only as write-only inputs / `has_api_key` flags — never returned by APIs, logged, or bundled into the frontend.
 - **Access control:** empty `VOXPILOT_ACCESS_TOKEN` leaves the API open for local loopback/dev. When set, REST requires `Authorization: Bearer <token>` or `x-access-token`; the WebSocket appends `?token=`; `/api/system/health` stays open. Set a token whenever exposing VoxPilot beyond loopback.
-- **Data directory:** default `VOXPILOT_DATA_DIR=./data` resolves relative to the backend working directory (`backend/data/` under the launchers): SQLite WAL database, `<data_dir>/.voxpilot.key`, `voices/<id>/ref.wav`, and downloaded `models/`. Back up or move this folder before uninstalling.
+- **Data directory:** default `VOXPILOT_DATA_DIR=./data` resolves relative to the backend working directory (`backend/data/` under the launchers): SQLite WAL database, `<data_dir>/.voxpilot.key`, `voices/<id>/ref.wav`, and downloaded `models/`. The uninstaller keeps this folder by default unless you pass `-PurgeData` / `--purge-data`; custom paths outside the install folder are never deleted automatically.
 - **Upload caps:** `.voxpersona` 25 MB (413), images 4 × 4 MB / 8 MB total with magic-byte checks, remote TTS responses 20 MB.
 - See [SECURITY.md](SECURITY.md) for the full security boundary list.
 

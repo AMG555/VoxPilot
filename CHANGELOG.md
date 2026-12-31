@@ -2,6 +2,19 @@
 
 Notable changes to VoxPilot are recorded here. Versions identify source snapshots of an **experimental** project; they do not promise production stability, real-time behavior, or low latency.
 
+## [Unreleased]
+
+### Added
+
+- **Safe uninstallers:** `Uninstall VoxPilot.bat`, `Uninstall VoxPilot.command`, `scripts/uninstall.ps1`, and `scripts/uninstall.sh`. They stop matching VoxPilot processes, remove only shortcuts/launchers owned by the current install, and delete generated runtime/build files. By default they keep `.env` and data; `-PurgeData` / `--purge-data` also removes local data and `.env`. A custom `VOXPILOT_DATA_DIR` outside the install folder is never deleted automatically, remote installs keep a hidden `.voxpilot-remote-install` marker so a second purge run can finish the job, and unrelated folders are refused.
+- **Optional prerequisite bootstrap for installers:** when Python 3.11+ or Node.js 18+ is missing, interactive installs ask before using `winget` (Windows) or Homebrew/`apt-get`/`dnf`/`pacman`/`zypper` (macOS/Linux). Pass `-InstallPrereqs` / `--install-prereqs` to opt in without a prompt, or `-NoPrompt` / `--no-prompt` to stop with manual instructions. The installer probes standard Python/Node install locations and refreshes `PATH` after installing, so newly installed tools are picked up without reopening the terminal. System packages are never changed silently.
+
+### Changed
+
+- Windows remote installer copies root dotfiles (`Get-ChildItem -Force`), ensuring `.env.example` and other dotfiles are present from the downloaded zip.
+- Unix installer makes the new uninstaller launchers executable and finds Homebrew's keg-only Python 3.13/3.12 paths on macOS.
+- Installation docs and README now document prerequisite prompts, unattended flags, default-keep vs purge uninstall behavior, remote purge commands, and the exact verification limits.
+
 ## [0.2.0] - 2026-12-31
 
 First tagged source release. There are no prebuilt binaries or bundled model weights: the one-click flows download source and build locally, and speech weights remain explicit opt-in downloads inside the app.

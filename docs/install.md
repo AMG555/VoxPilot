@@ -10,7 +10,8 @@ The installers automate the boring parts — Python virtual environment, backend
 
 | Step | Windows | macOS / Linux |
 | --- | --- | --- |
-| Python environment | Creates `backend\.venv` (Python 3.11+ required) | Creates `backend/.venv` (Python 3.11+ required) |
+| Missing Python / Node.js | If missing, asks before trying `winget` (or pass `-InstallPrereqs`) | If missing and the terminal is interactive, asks before trying Homebrew (macOS) or `apt-get`/`dnf`/`pacman`/`zypper` (Linux); pass `--install-prereqs` for unattended opt-in |
+| Python environment | Creates `backend\.venv` (Python 3.11+ required, 3.13 recommended) | Creates `backend/.venv` (Python 3.11+ required, 3.13 recommended) |
 | Backend packages | `pip install -e "backend[speech,edge]"`; if optional speech packages fail, warns and falls back to core packages only | Same, using `backend[speech,edge]` |
 | Web UI | `npm ci` + `npm run build` (Node.js 18+ required) into `frontend/dist`; reuses an existing build if Node is missing | Same |
 | Config | Copies `.env.example` → `.env` **only if `.env` does not exist** | Same |
@@ -21,7 +22,9 @@ The installers automate the boring parts — Python virtual environment, backend
 
 At the end VoxPilot runs on `http://127.0.0.1:8000` by default. The backend serves the built `frontend/dist` UI, so no separate web server is needed after install.
 
-> **Not a prebuilt binary.** There are no published release installers/binaries yet. The "one-click" flow downloads the repository source and builds it locally, so the machine needs Python 3.11+, Node.js 18+ (LTS), and an internet connection for Python/npm packages.
+> **Not a prebuilt binary.** There are no published release installers/binaries yet. The "one-click" flow downloads the repository source and builds it locally, so the machine needs Python 3.11+, Node.js 18+ (LTS), and an internet connection for Python/npm packages. Missing prerequisites can be installed through `winget` (Windows) or Homebrew/your Linux package manager only when you opt in (`-InstallPrereqs` / `--install-prereqs`) or answer **Y** to the interactive prompt; automatic installation needs network access and may need elevation/`sudo`. The installer never changes system packages silently.
+>
+> **Platform status:** Windows and the Unix shell scripts were smoke-tested in this project's verification environment, but macOS/Linux were not run on physical hosts. See [Verification status and limitations](#verification-status-and-limitations).
 
 ---
 
@@ -33,6 +36,9 @@ At the end VoxPilot runs on `http://127.0.0.1:8000` by default. The backend serv
 2. Double-click **`Install VoxPilot.bat`** in the repository folder.
 3. When it finishes, VoxPilot starts and opens `http://127.0.0.1:8000` in your browser.
 4. Later, double-click **`Start VoxPilot.bat`** (or the **VoxPilot** Desktop/Start Menu shortcut) to launch it again.
+5. To uninstall, double-click **`Uninstall VoxPilot.bat`** (keeps `.env` and `backend\data` by default).
+
+If Python 3.11+ or Node.js 18+ is missing, an interactive install asks whether to try installing it with `winget` (answer **Y**), or run with `-InstallPrereqs` to opt in without a prompt. It probes standard Python/Node install paths after installing, so you usually do not need to reopen the window; if automatic installation is unavailable, it stops with manual install commands.
 
 If Windows shows a SmartScreen prompt, choose **More info → Run anyway** (the batch file runs the included PowerShell script with `-ExecutionPolicy Bypass`). If a window closes immediately on error, open PowerShell in the repository folder and run:
 
@@ -47,6 +53,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
    - If macOS blocks it because the file was downloaded from the internet, right-click it and choose **Open**, or run `chmod +x "Install VoxPilot.command" && xattr -dr com.apple.quarantine "Install VoxPilot.command"` once in Terminal.
 3. It installs, starts VoxPilot, and opens `http://127.0.0.1:8000`.
 4. Later, double-click **`Start VoxPilot.command`** or the `VoxPilot.command` launcher on your Desktop.
+5. To uninstall, double-click **`Uninstall VoxPilot.command`** (keeps `.env` and `backend/data` by default).
+
+If Python 3.11+ or Node.js 18+ is missing, the installer asks before trying Homebrew (`brew install python@3.13` or `brew install node`), or run `bash scripts/install.sh --install-prereqs` to opt in. Homebrew must already be installed for the automatic macOS path; otherwise the installer prints manual download links.
 
 From Terminal instead:
 
@@ -62,7 +71,9 @@ bash scripts/install.sh
 bash scripts/install.sh
 ```
 
-The installer makes the launchers executable, creates `~/.local/bin/voxpilot`, adds `~/.local/share/applications/voxpilot.desktop` (application menu) and a Desktop `VoxPilot.desktop` launcher when possible. Launch later with `voxpilot` (if `~/.local/bin` is on your `PATH`), the application menu, the Desktop file (some desktops require right-click → **Allow Launching**), or `bash scripts/start.sh`.
+If Python 3.11+ or Node.js 18+ is missing in an interactive terminal, the installer asks before using `apt-get`, `dnf`, `pacman`, or `zypper` (you may be asked for your `sudo` password). Pass `--install-prereqs` to opt in up front, or install the packages manually and run the installer again.
+
+The installer makes the launchers executable, creates `~/.local/bin/voxpilot`, adds `~/.local/share/applications/voxpilot.desktop` (application menu) and a Desktop `VoxPilot.desktop` launcher when possible. Launch later with `voxpilot` (if `~/.local/bin` is on your `PATH`), the application menu, the Desktop file (some desktops require right-click → **Allow Launching**), or `bash scripts/start.sh`. Uninstall with `bash scripts/uninstall.sh`.
 
 Debian/Ubuntu may need `sudo apt install python3-venv` if `python3 -m venv` fails.
 
@@ -91,7 +102,18 @@ Installs into `${XDG_DATA_HOME:-$HOME/.local/share}/VoxPilot` by default (usuall
 Pass options through the pipe with `bash -s --`:
 
 ```bash
+# Opt into package-manager prerequisite installation while piped
+curl -fsSL https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/install.sh | bash -s -- --install-prereqs
+
+# Other options, for example no launch
 curl -fsSL https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/install.sh | bash -s -- --no-launch
+```
+
+Because piped input is not an interactive terminal, the Unix one-liner never prompts for prerequisite installation; pass `--install-prereqs` explicitly if you want it to try. The Windows `irm ... | iex` one-liner runs in your PowerShell console and can prompt with `Read-Host`; to opt in without a prompt, save and run the script:
+
+```powershell
+irm https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/install.ps1 -OutFile "$env:TEMP\install-voxpilot.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\install-voxpilot.ps1" -InstallPrereqs
 ```
 
 ---
@@ -105,9 +127,11 @@ curl -fsSL https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/instal
 | `-NoShortcuts` | `--no-shortcuts` | Do not create Desktop/Start Menu/application-menu/CLI launchers. |
 | `-NoLaunch` | `--no-launch` | Install only; do not start VoxPilot at the end. |
 | `-InstallDir DIR` | env `VOXPILOT_INSTALL_DIR` | Target folder for remote download mode. Ignored in local-checkout mode (the checkout folder is used). |
+| `-InstallPrereqs` | `--install-prereqs` | Try to install missing Python 3.11+ or Node.js 18+ with `winget` (Windows) or Homebrew/`apt-get`/`dnf`/`pacman`/`zypper` (macOS/Linux). Never changes system packages unless this flag is passed or the interactive prompt is answered **Y**. |
+| `-NoPrompt` | `--no-prompt` | Never ask before installing prerequisites; stop with manual install instructions instead unless `-InstallPrereqs` / `--install-prereqs` was also passed. Piped Unix input, CI, and non-console hosts already behave as non-interactive. |
 | env `VOXPILOT_NO_BROWSER=1` or `start.ps1 -NoBrowser` | `--no-browser` or env `VOXPILOT_NO_BROWSER=1` | Start VoxPilot without auto-opening the browser. |
 
-Unix also honors `VOXPILOT_BIN_DIR` for the `voxpilot` CLI wrapper location (default `~/.local/bin`).
+Unix also honors `VOXPILOT_BIN_DIR` for the `voxpilot` CLI wrapper location (default `~/.local/bin`). Set `VOXPILOT_INSTALL_DIR` to choose a custom target for the remote Unix one-liner.
 
 Examples:
 
@@ -115,14 +139,18 @@ Examples:
 # Windows: install without optional speech packages and without launching
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -Minimal -NoLaunch -NoShortcuts
 
-# Windows remote install into a custom folder
-irm https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/install.ps1 | iex
-# (set -InstallDir by saving the script and invoking it with -InstallDir "D:\Apps\VoxPilot")
+# Windows: allow winget to install missing Python/Node, unattended
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -InstallPrereqs -NoPrompt
+
+# Windows remote install into a custom folder (save then invoke with -InstallDir "D:\Apps\VoxPilot")
+irm https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/install.ps1 -OutFile "$env:TEMP\install-voxpilot.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\install-voxpilot.ps1" -InstallDir "D:\Apps\VoxPilot"
 ```
 
 ```bash
 # macOS / Linux
 bash scripts/install.sh --minimal --no-launch
+bash scripts/install.sh --install-prereqs --no-prompt
 VOXPILOT_INSTALL_DIR="$HOME/Apps/VoxPilot" bash scripts/install.sh --no-shortcuts
 ```
 
@@ -149,12 +177,60 @@ VOXPILOT_INSTALL_DIR="$HOME/Apps/VoxPilot" bash scripts/install.sh --no-shortcut
 
 ### Uninstall
 
-1. Stop VoxPilot (Ctrl+C in its window).
-2. Delete the install folder (checkout folder, `%LOCALAPPDATA%\Programs\VoxPilot`, or `~/.local/share/VoxPilot`).
-   - **Your data is inside it** by default at `backend/data/` (SQLite database, encrypted key material, imported `voices/`, downloaded `models/`). Back up or move `backend/data` first if you want to keep conversations, voices, or weights.
-   - If `VOXPILOT_DATA_DIR` points elsewhere, remove that folder separately.
-3. Remove optional launchers: Windows Desktop/Start Menu `VoxPilot.lnk`; macOS `~/Desktop/VoxPilot.command`; Linux `~/.local/bin/voxpilot` and the `voxpilot.desktop` files in `~/.local/share/applications` and your Desktop.
-4. If you used Docker: `docker compose down` and delete the `./data` folder and Caddy volumes if desired.
+`Uninstall VoxPilot.bat` (Windows), `Uninstall VoxPilot.command` (macOS), `scripts/uninstall.ps1`, and `scripts/uninstall.sh` stop a matching running instance, remove launchers/shortcuts that point at **this** install, and remove generated runtime/build files.
+
+**What is kept by default**
+
+- **Source checkout:** the git/source tree stays. Only generated files are deleted: `backend/.venv`, `backend/voxpilot_backend.egg-info`, `frontend/node_modules`, `frontend/dist`, `frontend/.vite`, and `frontend/tsconfig.tsbuildinfo`. Your `.env` and `backend/data/` are kept, so you can reinstall later without losing conversations, API keys, imported voices, or model weights.
+- **Remote install** (`%LOCALAPPDATA%\Programs\VoxPilot` or `~/.local/share/VoxPilot`): program files are deleted. Only `.env`, `backend/data/` (or a configured data folder inside the install directory), and the hidden `.voxpilot-remote-install` marker are kept. The marker lets the uninstaller recognize the leftover folder later so a purge run can finish removing it.
+
+**Full removal with data (`-PurgeData` / `--purge-data`)**
+
+- Removes `.env` (and `backend/.env` if present) and the data directory inside the install folder, including `voxpilot.db`, encrypted key material, `voices/`, and downloaded `models/`.
+- In a source checkout, source files stay; in a remote install, the whole install directory is removed.
+- **Safety:** if `VOXPILOT_DATA_DIR` resolves to a path outside the install folder, it is **never** deleted automatically. The uninstaller prints the path so you can remove it yourself. Running the uninstaller against a folder that is not a VoxPilot install fails instead of deleting it.
+- Saved API keys and provider secrets live in the SQLite database / key file inside the data directory. Back up what you need before purging.
+
+**Windows**
+
+```powershell
+# From a checkout: double-click Uninstall VoxPilot.bat, or:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\uninstall.ps1
+
+# From a checkout, also delete local data and .env:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\uninstall.ps1 -PurgeData
+
+# Remote install (default folder): keeps .env and backend\data
+irm https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/uninstall.ps1 | iex
+
+# Remote install: purge (save first so parameters can be passed)
+irm https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/uninstall.ps1 -OutFile "$env:TEMP\uninstall-voxpilot.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-voxpilot.ps1" -PurgeData
+```
+
+Pass `-InstallDir "D:\Apps\VoxPilot"` (or set `VOXPILOT_INSTALL_DIR`) when the remote install was placed in a custom folder. The saved-script form can also add `-InstallDir` to a purge run.
+
+**macOS / Linux**
+
+```bash
+# From a checkout (keeps source, .env, and backend/data by default):
+bash scripts/uninstall.sh
+
+# From a checkout, also delete local data and .env:
+bash scripts/uninstall.sh --purge-data
+
+# Remote install (default folder): keeps .env and backend/data
+curl -fsSL https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/uninstall.sh | bash
+
+# Remote install: purge everything inside the install folder
+curl -fsSL https://raw.githubusercontent.com/AMG555/VoxPilot/main/scripts/uninstall.sh | bash -s -- --purge-data
+```
+
+For a custom remote target, set `VOXPILOT_INSTALL_DIR="$HOME/Apps/VoxPilot"` or pass `--install-dir "$HOME/Apps/VoxPilot"`. If a previous default uninstall kept `.env` and `backend/data`, rerunning the piped uninstaller with `--purge-data` (or `-PurgeData` on Windows) recognizes the leftover folder and removes it.
+
+**Docker**
+
+If you used Docker: `docker compose down`, then delete the `./data` folder and Caddy volumes if desired.
 
 ---
 
@@ -254,8 +330,9 @@ docker compose up -d --build
 
 ## Verification status and limitations
 
-- The Windows installer (`scripts/install.ps1` + `.bat` launchers) was executed on a fresh temporary copy of the repository on Windows PowerShell 5.1: install completed, the web UI built, `.env` was created, and `scripts/start.ps1` served `/api/system/health`, the UI, the web manifest, and `/api/system/hardware` before being stopped. The working development `.venv` was left untouched.
-- The macOS/Linux shell scripts passed `bash -n` syntax checks (via WSL) but were **not executed on real macOS or Linux hosts** in this environment. If a Unix step fails, run `bash -x scripts/install.sh` and open an issue with the output.
+- **Windows installer and uninstaller:** on Windows PowerShell 5.1, the current installer was run on a fresh temporary copy with `-Minimal -SkipFrontend -NoShortcuts -NoLaunch -NoPrompt`: it created `.env` and `backend\.venv`, installed core backend packages, reused the existing `frontend\dist`, and did not create shortcuts, a remote marker, or touch the working development `.venv`. The uninstaller then removed the generated files while keeping `.env` and source files. Separately, temporary fixture tests covered checkout default/purge, remote default then second-run purge, custom internal data, external `VOXPILOT_DATA_DIR` preservation, refusal of unrelated folders, and the batch launcher's self-cleanup. An earlier 0.2.0 pass also verified the built web UI and `scripts/start.ps1` serving `/api/system/health`, the UI, the web manifest, and `/api/system/hardware` before being stopped.
+- **Unix shell scripts:** all `.sh`/`.command` files passed `bash -n`. Under WSL, `scripts/uninstall.sh` was executed against temporary fixtures for checkout default/purge, external data retention, remote default then second-run purge, owned launcher cleanup, and unrelated-folder refusal. `scripts/install.sh` was also exercised for missing-Python non-interactive behavior, `--install-prereqs` with no package manager, and a fake `apt-get` prerequisite flow that installed a stub Python. These were **not** run on physical macOS or Linux hosts, and real Homebrew/`apt-get`/`dnf`/`pacman`/`zypper` installs were not performed in this environment.
+- **Prerequisite automation limits:** `winget` was not available on the verification host, so real Windows Python/Node bootstrapping was not executed end to end. Automatic prerequisite installation needs network access and may require elevation; if the package manager is missing or fails, the installers stop with manual instructions. No system packages are changed unless you pass `-InstallPrereqs`/`--install-prereqs` or answer **Y** at the interactive prompt.
 - Installers require network access to PyPI, npm, and (in remote mode) GitHub. They do not verify a release signature or checksum of the downloaded source archive.
 - Cloned-voice quality and speed depend entirely on the engine, weights, GPU, and reference clip. See [Hardware and latency](hardware-and-latency.md).
 
@@ -265,8 +342,9 @@ docker compose up -d --build
 
 | Symptom | Fix |
 | --- | --- |
-| Installer says Python 3.11+ not found | Install Python 3.11+ (`python.org` or your package manager); on Windows tick **Add python.exe to PATH**. |
-| Installer says Node.js 18+ required | Install Node.js LTS from `nodejs.org`, or build once elsewhere and copy `frontend/dist`, then use `-SkipFrontend` / `--skip-frontend`. |
+| Installer says Python 3.11+ not found | Answer **Y** to the interactive `winget`/Homebrew/package-manager prompt, pass `-InstallPrereqs` / `--install-prereqs`, or install Python 3.11+ manually from `python.org` / your package manager (on Windows tick **Add python.exe to PATH**). On Debian/Ubuntu, installing Python may also need `sudo apt install python3-venv`. |
+| Installer says Node.js 18+ required | Answer **Y** to the automatic install prompt, pass `-InstallPrereqs` / `--install-prereqs`, install Node.js LTS from `nodejs.org`, or build once elsewhere and copy `frontend/dist`, then use `-SkipFrontend` / `--skip-frontend`. |
+| Installer says `winget` is not available (or Homebrew/package manager missing) | Install Python/Node.js manually from the links in the error, or install the package manager first (`winget` via Microsoft Store/App Installer, Homebrew from `brew.sh`). Then run the installer again. |
 | Optional speech packages failed to install | Installer continues with core packages. Retry later with the printed `pip install -e "...[speech,edge]"` command. |
 | Start script says port 8000 is in use | Another program holds the port. Set `VOXPILOT_PORT=8001` (or another free port) in `.env` and start again. |
 | Start script says VoxPilot is already running | It only opens the browser and exits. To restart, stop the existing VoxPilot process first. |
@@ -275,3 +353,5 @@ docker compose up -d --build
 | Cloned voice shows **Fallback only** | No compatible clone engine is installed for that voice's language, or weights/extra packages are missing. Open **Settings → Engines** to see the status (`missing_package`, `weights_missing`, `restricted_ack_required`, `not_supported`) and install the needed package/weights. |
 | Edge TTS option is greyed out or returns `TTS_UNAVAILABLE` | Edge TTS is off by default; enable it in **Settings → Speech & Language** (preset voices only, text leaves the host). Some locales have no Edge voice (for example `pa-IN`), and upstream Edge can stall or fail — failures appear as notices. |
 | Backend log says `Missing package` for an engine | Install its Python extra (see [Enable cloning engines](#enable-cloning-engines)); the engine card in Settings → Engines names the package and extra. |
+| Uninstall finished but `.env` and `backend/data` are still there | Expected default: data is kept unless you pass `-PurgeData` / `--purge-data`. Rerun the uninstaller with the purge flag, or delete the leftover folder. A custom `VOXPILOT_DATA_DIR` outside the install folder is intentionally never deleted automatically; the uninstaller prints its path. |
+| Uninstaller refuses to remove a folder | Remote-mode uninstall only deletes folders that contain `backend/pyproject.toml` or the `.voxpilot-remote-install` marker. Remove unrelated folders manually if you are sure. |
