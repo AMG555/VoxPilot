@@ -15,6 +15,24 @@ logger = logging.getLogger(__name__)
 FallbackMode = Literal["language_fallback", "strict"]
 
 
+def normalize_omnivoice_num_step(value: Any) -> int | None:
+    """Return 0 (bundle default) or a supported 4-64 denoising step count."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        steps = value
+    elif isinstance(value, str):
+        stripped = value.strip()
+        if not stripped or not stripped.lstrip("+").isdigit():
+            return None
+        steps = int(stripped)
+    else:
+        return None
+    if steps == 0 or 4 <= steps <= 64:
+        return steps
+    return None
+
+
 @dataclass
 class RemoteTTSConfig:
     enabled: bool = False
@@ -52,6 +70,14 @@ class RuntimeSettings:
         )
         self.tts_preferred_engine: str = settings.tts_engine or "auto"
         self.edge_tts_enabled: bool = bool(settings.edge_tts_enabled)
+        normalized_steps = normalize_omnivoice_num_step(settings.omnivoice_num_step)
+        if normalized_steps is None:
+            logger.warning(
+                "Ignoring invalid OMNIVOICE_NUM_STEP=%r; using each voice bundle's default",
+                settings.omnivoice_num_step,
+            )
+            normalized_steps = 0
+        self.omnivoice_num_step: int = normalized_steps
         self.default_voice_id: str = settings.default_voice_id
         self.remote_tts = RemoteTTSConfig()
         self.remote_stt = RemoteSTTConfig()
@@ -74,6 +100,16 @@ class RuntimeSettings:
                 self.tts_preferred_engine = value.strip()
         if "edge_tts_enabled" in rows:
             self.edge_tts_enabled = bool(rows["edge_tts_enabled"])
+        if "omnivoice_num_step" in rows:
+            normalized_steps = normalize_omnivoice_num_step(rows["omnivoice_num_step"])
+            if normalized_steps is None:
+                logger.warning(
+                    "Ignoring invalid stored omnivoice_num_step=%r; using each voice "
+                    "bundle's default",
+                    rows["omnivoice_num_step"],
+                )
+            else:
+                self.omnivoice_num_step = normalized_steps
         if "default_voice_id" in rows and isinstance(rows["default_voice_id"], str):
             self.default_voice_id = rows["default_voice_id"]
         if "remote_tts" in rows and isinstance(rows["remote_tts"], dict):

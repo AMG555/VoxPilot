@@ -25,6 +25,7 @@
 VoxPilot is built for quiet, personal conversations and narration with cloned voices — including voices of people who are no longer alive. It is **not a real-time or low-latency product**, and the project does not claim to be one.
 
 - **Expect delays.** Local cloned speech can take **seconds to tens of seconds per sentence** and **a minute or more** to load a model cold. On the reference 4 GB GTX 1650 host, an OmniVoice voice reply took **~16 s to first audio and ~32 s to complete**; a two-sentence typed reply took **~51–57 s**.
+- **Choose a path that matches your hardware.** For quicker back-and-forth, use short replies with a CPU-streaming voice (for example Pocket TTS Multilingual) or an explicitly enabled Edge preset — these are faster but are not your imported clone (and Pocket's Malayalam quality is weak). Local cloned conversation on a 4 GB GPU is best treated as experimental narration or asynchronous messaging. Faster CUDA GPUs are expected to bring local cloning down substantially; VoxPilot shows **unmeasured, hardware-scaled estimate bands** for 8 GB+ cards rather than measured promises, and does not promise real-time latency on any GPU.
 - **Cloning happens in VoxForge, not here.** VoxPilot imports portable `.voxpersona` bundles exported by [VoxForge](https://github.com/AMG555/VoxForge), stores them locally, and speaks them without VoxForge running. There is **no in-app microphone cloning** and no live VoxForge dependency.
 - **Nothing large downloads automatically.** The repo and installer ship code only. Speech model weights are opt-in from **Settings → Engines**, and remote speech stays **off** until you explicitly enable it.
 - **Cloned audio is sensitive.** Only clone voices you own or have clear permission to use, and be transparent with listeners. See [Consent and care](docs/voice-cloning-voxforge.md#consent-and-care).
@@ -145,7 +146,7 @@ docker compose up -d --build
 1. **Settings → Models** — `LLM_*` env values seed an `env-default` provider on first start (default Ollama `http://localhost:11434/v1`, model `qwen3:8b`). Add/test providers and pick a default model.
 2. **Settings → Engines** — inspect detected hardware, engine status, and latency estimates. Install only the weights you want.
 3. **Voice Library** — import a `.voxpersona` bundle or select a built-in preset.
-4. **Settings → Speech & Language** — failure/fallback policy, preferred engine, optional Edge TTS consent, optional remote STT rescue/TTS.
+4. **Settings → Speech & Language** — failure/fallback policy, preferred engine, optional OmniVoice denoising-step speed/quality override, optional Edge TTS consent, optional remote STT rescue/TTS.
 5. **Language pill** — leave `Auto` or choose a BCP-47 tag such as `ml-IN`.
 
 To synthesize cloned voices, cloning runtimes are an additional opt-in step (`backend[cloning]` and/or upstream OmniVoice with CUDA PyTorch). See [Enable cloning engines](docs/install.md#enable-cloning-engines).
@@ -237,6 +238,20 @@ VoxPilot probes real hardware and shows the four-tier profile plus an experiment
 
 Tier 3 deliberately keeps STT on CPU `small` (int8) so cloned TTS fits in 4 GB VRAM — do not change that default unless you have measured headroom. Tier defaults can be overridden with `STT_ENGINE`, `STT_MODEL`, `STT_DEVICE`, and `TTS_ENGINE`.
 
+### What to expect on your hardware
+
+| Hardware / path | Honest expectation |
+| --- | --- |
+| **4 GB GTX 1650 (measured reference)** | Local OmniVoice clone: **~15–19 s to first audio / ~29–36 s complete** for a ~3 s reply; **~25–33 s / ~48–59 s** for an 11–13 s two-sentence reply; **~60–100 s** cold load. Experimental narration/asynchronous pace, not rapid conversation. |
+| **6–8 GB CUDA GPU (estimated)** | Scaled roughly to **~12–15 s / ~23–29 s** first/complete for a ~3 s reply; **~20–26 s / ~38–47 s** for an 11–13 s reply. Unmeasured hardware-class scaling. |
+| **8–12 GB CUDA GPU (estimated)** | Scaled roughly to **~9–11.4 s / ~17.4–21.6 s** for a ~3 s reply; **~15–19.8 s / ~28.8–35.4 s** for an 11–13 s reply. Unmeasured; high-end cards in this class may be faster. |
+| **12–16 GB CUDA GPU (estimated)** | Scaled band **~6–11.4 s / ~11.6–21.6 s** for a ~3 s reply; **~10–19.8 s / ~19.2–35.4 s** for an 11–13 s reply. Wide unmeasured estimate; VRAM size is not a compute benchmark. |
+| **16 GB+ CUDA GPU (estimated)** | Scaled band **~4.5–9.5 s / ~8.7–18 s** for a ~3 s reply; **~7.5–16.5 s / ~14.4–29.5 s** for an 11–13 s reply; **~18–50 s** cold load. Fast tensor-core cards may be much faster than this wide band, lower-tier 16 GB cards may be slower; **no high-end GPU has been benchmarked here** and local cloning is not promised to be real-time. Check **Settings → Diagnostics** on your own card. |
+| **CPU streaming voice (measured reference)** | Pocket TTS Multilingual: **~2.0–3.2 s** first audio / **~3.0–5.0 s** complete for a short voice turn, **~2.0–3.8 s / ~9–15 s** for a longer typed reply; **~12–22 s** cold. Not a clone; weak Malayalam quality. Kokoro/Piper are lighter presets but were not timed here. |
+| **Edge TTS preset (network, opt-in)** | Median **~2.5 s** first audio / **~5.2 s** complete in measured runs, network-dependent with observed stalls up to ~15 s. Never clones; text leaves the host. |
+
+**Speed/quality lever (opt-in):** **Settings → Speech & Language → OmniVoice Clone Speed** (or `OMNIVOICE_NUM_STEP=0` seed) lets you set OmniVoice denoising steps. **0 = each bundle's default** (the verification bundle uses 24; fallback 16). An override must be **4–64**. Lower steps cut warm synthesis time roughly in proportion — a single-prompt 4 GB GTX 1650 probe measured ~10.2 s at 24 steps vs ~4.3 s at 12 steps for one 55-character sentence (direct synthesis only) — but may degrade voice similarity, prosody, or stability. This tradeoff is **not listener-validated**, applies to all OmniVoice voices, and does not make non-streaming synthesis real-time.
+
 ### Measured reference numbers
 
 Reference host: 12-core AVX2 CPU, ~16 GB RAM, NVIDIA GTX 1650 4 GB (Tier 3 Pro), remote text LLM (first token ~1.7–3.2 s), imported `tstclone222` clone. These are reference points, not promises; browser/audio-device latency is excluded.
@@ -253,7 +268,7 @@ Reference host: 12-core AVX2 CPU, ~16 GB RAM, NVIDIA GTX 1650 4 GB (Tier 3 Pro),
 - **TTS generation dominates** local clone latency; VAD, playback scheduling, and LLM time are small by comparison. OmniVoice waits for a whole sentence before producing audio.
 - **Pocket TTS Multilingual quality caveat:** community 6-layer CPU finetune (~418 MiB, CC-BY-4.0, 7 languages including Malayalam). Its documentation reports weaker Malayalam quality and a listener check found its Malayalam output did not match the imported clone. VoxPilot routes `ml-IN` clones to OmniVoice/IndicF5 by default; Pocket remains an explicit option.
 - **Estimator (`GET /api/system/hardware`):** `latency_estimates` includes `local_clone_gpu` (GPU hosts), `local_clone_cpu` (CPU-only hosts), `local_preset_cpu`, and `edge_preset`, each with voice/text first-audio and complete ranges, cold-start add-on, assumptions, and source notes. `basis` is `measured_reference` (matches calibrated class), `hardware_scaled` (scaled roughly from another class), or `network_dependent`. The panel is labeled **Latency estimate (experimental)** and **not real-time**.
-- **Hardware scaling factors:** CUDA clone ≥ 8 GB VRAM `0.6`, 6–8 GB `0.8`, 4–6 GB `1.0` (calibrated), < 4 GB `1.6`; Apple MPS `0.85` at ≥ 16 GB RAM else `1.1`; CPU ≥ 8 cores + SIMD `1.0`, ≥ 4 cores `1.2`, else `1.6`.
+- **Hardware scaling factors:** CUDA clone 16 GB+ VRAM uses a wide `0.3–0.5` band, 12–16 GB `0.4–0.6`, 8–12 GB `0.6`, 6–8 GB `0.8`, 4–6 GB `1.0` (calibrated class, `measured_reference`), < 4 GB `1.6`; Apple MPS `0.85` at ≥ 16 GB RAM else `1.1`; CPU ≥ 8 cores + SIMD `1.0`, ≥ 4 cores `1.2`, else `1.6`. All non-4 GB CUDA factors are **rough, unmeasured VRAM-class estimates**, not GPU compute benchmarks.
 - **No physical microphone or audio output was available on the verification host** — the voice-turn number used real-time paced fake speech and mock STT. Real microphone capture, real Faster-Whisper inference, remote STT rescue latency, and real audio-device output latency were not measured end-to-end.
 
 ---
@@ -276,7 +291,7 @@ Notable boundaries:
 - **Pocket TTS Multilingual** is non-gated, shares the `pocket-tts` runtime, and streams on CPU.
 - Every card shows status (`ready`, `missing_package`, `weights_missing`, `not_supported`, `restricted_ack_required`, `remote_disabled`), languages, minimum tier/VRAM, license, and size. Missing Python packages show the matching `pip install -e ".[extra]"` hint.
 
-Full engine table with licenses and language lists: [docs/hardware-and-latency.md § Engine catalog](docs/hardware-and-latency.md#3-engine-catalog).
+Full engine table with licenses and language lists: [docs/hardware-and-latency.md § Engine catalog](docs/hardware-and-latency.md#4-engine-catalog).
 
 ---
 
@@ -288,7 +303,7 @@ VoxPilot is optimized to install cleanly on ordinary machines and to avoid wasti
 - **Single process, prebuilt PWA.** One FastAPI/uvicorn process handles REST, a single `/ws` binary/JSON WebSocket, SQLite WAL, and engine orchestration. No Redis, queue, Node runtime, or separate frontend server is needed after install.
 - **Measured frontend build:** initial JS **~428 kB raw / ~132 kB gzip** (`index` 85.93 kB, `react-vendor` 319.33 kB, `icons` 22.94 kB) plus CSS **39.99 kB raw / 7.48 kB gzip**; initial JS+CSS **468.19 kB raw / 139.47 kB gzip**. Deferred chunks load on demand: `MarkdownContent` 169.03 kB / 51.53 kB gzip, `SettingsModal` 72.25 kB / 14.31 kB gzip, `VoiceLibraryModal` 16.99 kB / 5.11 kB gzip, `VoiceOrbOverlay` 10.25 kB / 3.48 kB gzip. All JS chunks total ~696.7 kB raw / ~206.4 kB gzip. The PWA service worker precaches 13 entries (~725.26 KiB) for offline shell use.
 - **Lazy-markdown fix:** the old object-form `manualChunks` pulled `react/jsx-runtime` into the markdown chunk, so startup statically imported the 169 kB markdown chunk. The function-form config now assigns only React/Redux modules to `react-vendor` and Lucide to `icons`; the rebuilt startup graph imports only `react-vendor`, while markdown stays behind `React.lazy`/`import()` (about 51.5 kB gzip removed from first load).
-- **Speech/pipeline work:** pooled Edge TTS WebSocket reuse + prewarm during LLM thinking; OmniVoice fast decoder (CUDA-graph-cached unconditioned forward, throughput-probed fp32 on GTX 1650, `num_step=24`, tokenizer CPU offload on 4 GB cards, automatic 3–10 s prompt-conditioning slice without mutating the stored bundle); CPU-streaming Pocket TTS Multilingual; engine-aware sentence chunking; per-engine synthesis serialization; generalized prewarm; `VAD_SILENCE_MS=320` (down from 420 ms); `AudioContext({ latencyHint: 'interactive' })` with first-chunk scheduling at +5 ms; sanitized remote response caps and SSRF checks on every `fetch_page` redirect hop.
+- **Speech/pipeline work:** pooled Edge TTS WebSocket reuse + prewarm during LLM thinking; OmniVoice fast decoder (CUDA-graph-cached unconditioned forward, throughput-probed fp32 on GTX 1650, bundle `num_step` default 24 with opt-in speed/quality override, tokenizer CPU offload on 4 GB cards, automatic 3–10 s prompt-conditioning slice without mutating the stored bundle); CPU-streaming Pocket TTS Multilingual; engine-aware sentence chunking; per-engine synthesis serialization; generalized prewarm; `VAD_SILENCE_MS=320` (down from 420 ms); `AudioContext({ latencyHint: 'interactive' })` with first-chunk scheduling at +5 ms; sanitized remote response caps and SSRF checks on every `fetch_page` redirect hop.
 - **Why no new Rust:** latency is dominated by Python/CUDA TTS model inference (9–56 s) while the Python HTTP/WebSocket/SQLite layer is milliseconds. Speech engines are Python packages; a Rust orchestrator would still drive Python workers or drop engines, adding packaging cost for no measured latency win. The frontend is already small and static. VoxForge keeps Rust where it pays off (native DSP/studio) and remains only an export-time tool. Revisit Rust only after a concrete, benchmarked bottleneck appears.
 
 ---
@@ -370,7 +385,7 @@ npm run build
 - The Windows installer was executed on a fresh temporary copy on Windows PowerShell 5.1 (install, UI build, `.env` creation, health/UI/manifest/hardware endpoints). macOS/Linux shell scripts passed `bash -n` only — **no macOS/Linux host was available to execute them**.
 - The verification host had **no physical microphone or audio output**. Voice-call checks used a fake test microphone and mock STT; real mic capture, real Faster-Whisper inference, and audio-device output latency were not measured end-to-end.
 - No human listener evaluation of every engine/language pair was possible. Automated checks confirm routing, WAV/PCM validity, headers, and non-silent audio; perceived similarity depends on reference clip, engine, weights, language, and hardware.
-- Only the 12-core AVX2 / 4 GB GTX 1650 class was calibrated directly; other hardware tiers are estimated by documented scaling factors. See [docs/hardware-and-latency.md § Verification gaps](docs/hardware-and-latency.md#7-verification-gaps).
+- Only the 12-core AVX2 / 4 GB GTX 1650 class was calibrated directly; other hardware tiers are estimated by documented scaling factors. See [docs/hardware-and-latency.md § Verification gaps](docs/hardware-and-latency.md#8-verification-gaps).
 
 ---
 

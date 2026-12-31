@@ -71,6 +71,8 @@ class Settings(BaseSettings):
         default="language_fallback", validation_alias="VOICE_FALLBACK_MODE"
     )
     edge_tts_enabled: bool = Field(default=False, validation_alias="EDGE_TTS_ENABLED")
+    # 0 keeps each voice bundle's num_step; 4-64 overrides it for every OmniVoice voice.
+    omnivoice_num_step: int = Field(default=0, validation_alias="OMNIVOICE_NUM_STEP")
 
     @property
     def models_dir(self) -> Path:

@@ -1062,11 +1062,13 @@ class OmniVoiceEngine(TTSEngine):
         models_dir: Path,
         *,
         restricted_acknowledged: bool = False,
+        num_step_override: int = 0,
     ) -> None:
         self._device = device
         self._cache = cache
         self._models_dir = models_dir
         self._restricted_acknowledged = restricted_acknowledged
+        self._num_step_override = self._sanitize_num_step_override(num_step_override)
         self._model: Any = None
         self._load_lock = threading.Lock()
         self._prompt_lock = threading.Lock()
@@ -1088,6 +1090,31 @@ class OmniVoiceEngine(TTSEngine):
 
     def set_restricted_acknowledged(self, value: bool) -> None:
         self._restricted_acknowledged = bool(value)
+
+    @staticmethod
+    def _sanitize_num_step_override(value: Any) -> int:
+        if isinstance(value, (bool, float)):
+            return 0
+        try:
+            steps = int(value)
+        except (TypeError, ValueError):
+            return 0
+        if steps == 0 or 4 <= steps <= 64:
+            return steps
+        return 0
+
+    def set_num_step_override(self, value: int) -> None:
+        """Override bundle num_step for faster/lower-quality synthesis (0 = bundle)."""
+        self._num_step_override = self._sanitize_num_step_override(value)
+
+    def _resolve_num_step(self, profile: VoiceProfileRecord) -> int:
+        if self._num_step_override:
+            return self._num_step_override
+        raw = (profile.metadata or {}).get("num_step", 16)
+        try:
+            return max(4, min(64, int(raw)))
+        except (TypeError, ValueError):
+            return 16
 
     @staticmethod
     def _probe_matmul_rate(torch_mod: Any, dtype: Any) -> float | None:
@@ -1394,11 +1421,7 @@ class OmniVoiceEngine(TTSEngine):
                 len(text),
             )
             prompt = self._get_prompt(model, profile)
-            num_step_raw = (profile.metadata or {}).get("num_step", 16)
-            try:
-                num_step = max(4, min(64, int(num_step_raw)))
-            except (TypeError, ValueError):
-                num_step = 16
+            num_step = self._resolve_num_step(profile)
             speed = max(0.5, min(2.0, float(rate)))
             kwargs: dict[str, Any] = {
                 "text": text,

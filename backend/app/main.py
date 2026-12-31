@@ -91,6 +91,7 @@ def create_app(
             edge_tts_enabled=runtime_settings.edge_tts_enabled,
             remote_tts_enabled=runtime_settings.remote_tts_configured(),
             omnivoice_acknowledged=runtime_settings.is_restricted_acknowledged("omnivoice"),
+            omnivoice_num_step=runtime_settings.omnivoice_num_step,
             remote_tts_base_url=runtime_settings.remote_tts.base_url,
             remote_tts_model=runtime_settings.remote_tts.model,
             remote_tts_voice_map=runtime_settings.remote_tts.voice_map,

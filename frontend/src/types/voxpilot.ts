@@ -377,6 +377,7 @@ export interface SettingsPayload {
   voice_fallback_mode: 'language_fallback' | 'strict';
   tts_preferred_engine: string;
   edge_tts_enabled: boolean;
+  omnivoice_num_step: number;
   default_voice_id: string;
   remote_tts: RemoteTTSSettings;
   remote_stt: RemoteSTTSettings;
@@ -393,6 +394,7 @@ export interface SettingsPatch {
   voice_fallback_mode?: 'language_fallback' | 'strict';
   tts_preferred_engine?: string;
   edge_tts_enabled?: boolean;
+  omnivoice_num_step?: number;
   remote_tts?: {
     enabled?: boolean;
     base_url?: string;

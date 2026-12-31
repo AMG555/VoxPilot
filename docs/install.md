@@ -269,7 +269,7 @@ Gated engines (IndicF5, legacy Pocket TTS cloning) show manual upstream instruct
 1. **Settings → Models** — the `LLM_*` values in `.env` seed an `env-default` provider on first start (default: Ollama at `http://localhost:11434/v1`, model `qwen3:8b`). Add or edit a provider, test the connection, discover or add a model manually, and choose the global default. API keys are write-only and stored encrypted server-side.
 2. **Settings → Engines** — check detected hardware, recommended engines, and the **Latency estimate (experimental)** panel; install optional weights only if you need them.
 3. **Voice Library** (bottom-left voice chip) — import a `.voxpersona` file from VoxForge, or pick a built-in preset.
-4. **Settings → Speech & Language** — choose fallback policy, preferred TTS engine, optional Edge TTS consent, optional remote STT rescue, and optional remote TTS. Remote options stay off until enabled.
+4. **Settings → Speech & Language** — choose fallback policy, preferred TTS engine, optional OmniVoice speed/quality step override, optional Edge TTS consent, optional remote STT rescue, and optional remote TTS. Remote options stay off until enabled; OmniVoice step `0` preserves each imported bundle's default.
 5. **Language pill** in the top bar — leave `Auto` or pick a BCP-47 tag such as `ml-IN`.
 6. Send a text message with **Read aloud** enabled, or open **Voice Call**. Expect delays with local cloned voices.
 
