@@ -14,6 +14,7 @@ build/
 .env
 .env.local
 .env.*.local
+.voxpilot-remote-install
 *.key
 *.db
 *.db-wal

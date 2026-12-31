@@ -12,6 +12,12 @@
 #   -NoShortcuts    Do not create Desktop / Start Menu shortcuts
 #   -NoLaunch       Install only; do not start VoxPilot afterwards
 #   -InstallDir DIR Target folder for the remote download mode
+#   -InstallPrereqs Try to install missing Python 3.11+ or Node.js 18+ with winget
+#   -NoPrompt       Never ask before installing prerequisites (fail with manual instructions)
+#
+# When Python or Node.js is missing in an interactive console, the installer asks
+# before using winget (needs network and may need elevation). Pass -InstallPrereqs
+# to opt in up front or -NoPrompt for unattended runs.
 #
 # This installer never downloads speech model weights. Model weights are
 # installed explicitly later from Settings -> Engines in the VoxPilot UI.
@@ -21,11 +27,14 @@ param(
     [switch]$SkipFrontend,
     [switch]$NoShortcuts,
     [switch]$NoLaunch,
+    [switch]$InstallPrereqs,
+    [switch]$NoPrompt,
     [string]$InstallDir = ""
 )
 
 $ErrorActionPreference = "Stop"
 $Repo = "AMG555/VoxPilot"
+$script:RemoteInstall = $false
 
 function Write-Step([string]$Message) {
     Write-Host "[VoxPilot] $Message" -ForegroundColor Cyan
@@ -76,24 +85,132 @@ function Get-CommandPath($Command) {
     return $null
 }
 
+function Refresh-ProcessPath {
+    $parts = @()
+    foreach ($chunk in @(
+        [Environment]::GetEnvironmentVariable("Path", "Machine"),
+        [Environment]::GetEnvironmentVariable("Path", "User"),
+        $env:PATH
+    )) {
+        if (-not $chunk) { continue }
+        foreach ($part in ($chunk -split ';')) {
+            $trimmed = $part.Trim()
+            if ($trimmed -and ($parts -notcontains $trimmed)) { $parts += $trimmed }
+        }
+    }
+    $pf86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+    $extras = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\Python\Launcher"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Python\Python313"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Python\Python312"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Python\Python311"),
+        (Join-Path $env:ProgramFiles "Python313"),
+        (Join-Path $env:ProgramFiles "Python312"),
+        (Join-Path $env:ProgramFiles "Python311"),
+        (Join-Path $env:ProgramFiles "nodejs")
+    )
+    if ($pf86) {
+        $extras += @(
+            (Join-Path $pf86 "Python313"),
+            (Join-Path $pf86 "Python312"),
+            (Join-Path $pf86 "Python311"),
+            (Join-Path $pf86 "nodejs")
+        )
+    }
+    foreach ($extra in $extras) {
+        if (-not $extra) { continue }
+        if ((Test-Path -LiteralPath $extra) -and ($parts -notcontains $extra)) {
+            $parts = @($extra) + $parts
+        }
+    }
+    $env:PATH = ($parts -join ';')
+}
+
+function Get-WingetPath {
+    foreach ($name in @("winget.exe", "winget")) {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $path = Get-CommandPath $cmd
+        if ($path) { return $path }
+    }
+    return $null
+}
+
+function Install-WingetPackage([string]$Id, [string]$Label) {
+    $winget = Get-WingetPath
+    if (-not $winget) {
+        Write-Warn "winget is not available on this PC, so $Label cannot be installed automatically."
+        return $false
+    }
+    Write-Step "Installing $Label with winget ($Id) ..."
+    try {
+        Invoke-Native $winget @(
+            "install", "--id", $Id, "-e", "--source", "winget",
+            "--accept-package-agreements", "--accept-source-agreements"
+        )
+    } catch {
+        Write-Warn "Automatic install of $Label failed: $($_.Exception.Message)"
+        return $false
+    }
+    Refresh-ProcessPath
+    return $true
+}
+
+function Confirm-AutoInstall([string]$Label) {
+    if ($InstallPrereqs) { return $true }
+    if ($NoPrompt -or $env:CI) { return $false }
+    if (-not [Environment]::UserInteractive) { return $false }
+    if ($Host.Name -ne "ConsoleHost") { return $false }
+    try {
+        $answer = Read-Host "[VoxPilot] $Label is required. Try to install it automatically with winget now? [Y/n]"
+    } catch {
+        return $false
+    }
+    if ($null -eq $answer) { return $false }
+    $trimmed = ([string]$answer).Trim()
+    return ($trimmed -eq "" -or $trimmed -match '^(?i)y(es)?$')
+}
+
 function Resolve-Python {
-    $candidates = @()
+    $rawCandidates = @()
     $pyLauncher = Get-Command py.exe -ErrorAction SilentlyContinue
     if (-not $pyLauncher) { $pyLauncher = Get-Command py -ErrorAction SilentlyContinue }
     $pyPath = Get-CommandPath $pyLauncher
+    if (-not $pyPath) {
+        $fallbackLauncher = Join-Path $env:LOCALAPPDATA "Programs\Python\Launcher\py.exe"
+        if (Test-Path -LiteralPath $fallbackLauncher) { $pyPath = $fallbackLauncher }
+    }
     if ($pyPath) {
-        $candidates += @{ Exe = $pyPath; Prefix = "-3" }
+        $rawCandidates += @{ Exe = $pyPath; Prefix = "-3" }
     }
     foreach ($name in @("python.exe", "python", "python3.exe", "python3")) {
         $cmd = Get-Command $name -ErrorAction SilentlyContinue
         if ($cmd) {
             $path = Get-CommandPath $cmd
-            if ($path -and -not ($candidates | Where-Object { $_.Exe -eq $path })) {
-                $candidates += @{ Exe = $path; Prefix = "" }
+            if ($path) {
+                $rawCandidates += @{ Exe = $path; Prefix = "" }
             }
         }
     }
-    foreach ($cand in $candidates) {
+    $patterns = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\Python\Python3*\python.exe"),
+        (Join-Path $env:ProgramFiles "Python3*\python.exe")
+    )
+    $pf86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+    if ($pf86) {
+        $patterns += (Join-Path $pf86 "Python3*\python.exe")
+    }
+    foreach ($pattern in $patterns) {
+        $found = @(Get-ChildItem -Path $pattern -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)
+        foreach ($item in $found) {
+            $rawCandidates += @{ Exe = [string]$item.FullName; Prefix = "" }
+        }
+    }
+
+    $seen = @{}
+    foreach ($cand in $rawCandidates) {
+        $key = ([string]$cand.Exe).ToLowerInvariant()
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
         $probeArgs = @()
         if ($cand.Prefix) { $probeArgs += $cand.Prefix }
         $probeArgs += @("-c", "import sys; print(sys.version_info[0] * 100 + sys.version_info[1])")
@@ -124,10 +241,37 @@ function Resolve-Python {
     return $null
 }
 
+function Resolve-NodePath {
+    $raw = @()
+    foreach ($name in @("node.exe", "node")) {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $path = Get-CommandPath $cmd
+        if ($path) { $raw += $path }
+    }
+    $pf86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+    $known = @(
+        (Join-Path $env:ProgramFiles "nodejs\node.exe"),
+        (Join-Path $env:LOCALAPPDATA "Programs\nodejs\node.exe")
+    )
+    if ($pf86) {
+        $known += (Join-Path $pf86 "nodejs\node.exe")
+    }
+    foreach ($path in $known) {
+        if ($path -and (Test-Path -LiteralPath $path)) { $raw += $path }
+    }
+    $seen = @{}
+    foreach ($path in $raw) {
+        if (-not $path) { continue }
+        $key = ([string]$path).ToLowerInvariant()
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
+        return [string]$path
+    }
+    return $null
+}
+
 function Resolve-NodeMajor {
-    $cmd = Get-Command node.exe -ErrorAction SilentlyContinue
-    if (-not $cmd) { $cmd = Get-Command node -ErrorAction SilentlyContinue }
-    $path = Get-CommandPath $cmd
+    $path = Resolve-NodePath
     if (-not $path) { return 0 }
     $prev = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
@@ -147,7 +291,17 @@ function Resolve-NodeMajor {
 function Resolve-Npm {
     $cmd = Get-Command npm.cmd -ErrorAction SilentlyContinue
     if (-not $cmd) { $cmd = Get-Command npm -ErrorAction SilentlyContinue }
-    return Get-CommandPath $cmd
+    $path = Get-CommandPath $cmd
+    if ($path) { return $path }
+    $nodePath = Resolve-NodePath
+    if ($nodePath) {
+        $nodeDir = Split-Path -Parent $nodePath
+        foreach ($name in @("npm.cmd", "npm")) {
+            $candidate = Join-Path $nodeDir $name
+            if (Test-Path -LiteralPath $candidate) { return $candidate }
+        }
+    }
+    return $null
 }
 
 function Resolve-RepoRoot {
@@ -159,11 +313,13 @@ function Resolve-RepoRoot {
         $candidate = Split-Path -Parent $scriptDir
         if (Test-Path (Join-Path $candidate "backend\pyproject.toml")) {
             Write-Step "Using local VoxPilot folder: $candidate"
+            $script:RemoteInstall = $false
             return $candidate
         }
     }
 
     # Remote / piped mode: download (or refresh) VoxPilot main from GitHub.
+    $script:RemoteInstall = $true
     $target = $InstallDir
     if (-not $target) { $target = $env:VOXPILOT_INSTALL_DIR }
     if (-not $target) { $target = Join-Path $env:LOCALAPPDATA "Programs\VoxPilot" }
@@ -198,7 +354,7 @@ function Resolve-RepoRoot {
             throw "Downloaded archive did not contain the expected VoxPilot source tree."
         }
         Write-Step "Installing source files into $target ..."
-        Get-ChildItem -Path $src | ForEach-Object {
+        Get-ChildItem -Path $src -Force | ForEach-Object {
             Copy-Item -Path $_.FullName -Destination $target -Recurse -Force
         }
     } catch {
@@ -213,6 +369,9 @@ $Root = Resolve-RepoRoot
 if (-not (Test-Path (Join-Path $Root "backend\pyproject.toml"))) {
     throw "backend\pyproject.toml not found under $Root. Run this installer from a VoxPilot checkout or use the remote one-liner."
 }
+if ($script:RemoteInstall) {
+    New-Item -ItemType File -Force -Path (Join-Path $Root ".voxpilot-remote-install") | Out-Null
+}
 
 # 1. Configuration file (.env) - never overwrite an existing one.
 $EnvFile = Join-Path $Root ".env"
@@ -225,11 +384,28 @@ if (-not (Test-Path $EnvFile)) {
     throw ".env.example is missing under $Root; cannot create .env."
 }
 
-# 2. Check Python 3.11+.
+# 2. Check Python 3.11+ (offer a winget install when missing).
 Write-Step "Checking Python (3.11+ required) ..."
+Refresh-ProcessPath
 $pyInfo = Resolve-Python
+$pythonInstallAttempted = $false
 if ($null -eq $pyInfo) {
-    throw "Python 3.11 or newer was not found. Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then run this installer again."
+    $pythonWinget = "winget install -e --id Python.Python.3.13 --source winget --accept-package-agreements --accept-source-agreements"
+    if (Confirm-AutoInstall "Python 3.11+") {
+        $pythonInstallAttempted = $true
+        if (Install-WingetPackage "Python.Python.3.13" "Python 3.13") {
+            $pyInfo = Resolve-Python
+        }
+    }
+    if ($null -eq $pyInfo) {
+        if ($pythonInstallAttempted) {
+            throw "Python 3.11 or newer is still not available after the automatic install attempt. Close and reopen PowerShell, then run this installer again, or install it manually from https://www.python.org/downloads/ (tick 'Add python.exe to PATH')."
+        }
+        if ($InstallPrereqs -or $NoPrompt -or $env:CI -or -not [Environment]::UserInteractive) {
+            throw "Python 3.11 or newer was not found. Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), or run: $pythonWinget. Close and reopen PowerShell after installing, then run this installer again."
+        }
+        throw "Python 3.11 or newer was not found. Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), re-run this installer and answer Y to the winget prompt, or run: $pythonWinget"
+    }
 }
 Write-Ok ("Found Python {0}.{1}" -f [int]($pyInfo.Version / 100), ($pyInfo.Version % 100))
 
@@ -283,6 +459,16 @@ if ($SkipFrontend) {
 } else {
     $nodeMajor = Resolve-NodeMajor
     $npmPath = Resolve-Npm
+    $hasExistingDist = Test-Path $DistIndex
+    if (($nodeMajor -lt 18 -or -not $npmPath) -and -not $hasExistingDist) {
+        $nodeWinget = "winget install -e --id OpenJS.NodeJS.LTS --source winget --accept-package-agreements --accept-source-agreements"
+        if (Confirm-AutoInstall "Node.js 18+") {
+            if (Install-WingetPackage "OpenJS.NodeJS.LTS" "Node.js LTS") {
+                $nodeMajor = Resolve-NodeMajor
+                $npmPath = Resolve-Npm
+            }
+        }
+    }
     if ($nodeMajor -ge 18 -and $npmPath) {
         Write-Step "Building the web UI with Node.js v$nodeMajor ..."
         Push-Location $FrontendDir
@@ -300,10 +486,10 @@ if ($SkipFrontend) {
             throw "The web UI build finished but frontend\dist\index.html is missing."
         }
         Write-Ok "Built production web UI."
-    } elseif (Test-Path $DistIndex) {
+    } elseif ($hasExistingDist) {
         Write-Warn "Node.js 18+ was not found; reusing the existing frontend\dist build."
     } else {
-        throw "Node.js 18 or newer is required to build the web UI (frontend\dist is missing). Install it from https://nodejs.org/ (LTS), then run this installer again."
+        throw "Node.js 18 or newer is required to build the web UI (frontend\dist is missing). Install it from https://nodejs.org/ (LTS), answer Y to the winget prompt when re-running this installer, or run: winget install -e --id OpenJS.NodeJS.LTS --source winget --accept-package-agreements --accept-source-agreements"
     }
 }
 
