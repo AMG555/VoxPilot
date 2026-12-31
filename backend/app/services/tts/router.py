@@ -161,6 +161,7 @@ class TTSEngineRouter:
         edge_tts_enabled: bool | None = None,
         remote_tts_enabled: bool | None = None,
         omnivoice_acknowledged: bool | None = None,
+        omnivoice_num_step: int | None = None,
     ) -> None:
         if preferred_engine is not None:
             self._preferred_engine = preferred_engine
@@ -175,6 +176,11 @@ class TTSEngineRouter:
             setter = getattr(engine, "set_restricted_acknowledged", None)
             if setter is not None:
                 setter(omnivoice_acknowledged)
+        if omnivoice_num_step is not None:
+            engine = self._engines.get("omnivoice")
+            setter = getattr(engine, "set_num_step_override", None)
+            if setter is not None:
+                setter(omnivoice_num_step)
 
     @property
     def fallback_mode(self) -> str:
@@ -187,6 +193,12 @@ class TTSEngineRouter:
     @property
     def remote_tts_enabled(self) -> bool:
         return self._remote_tts_enabled
+
+    @property
+    def omnivoice_num_step(self) -> int:
+        engine = self._engines.get("omnivoice")
+        value = getattr(engine, "_num_step_override", 0)
+        return int(value) if isinstance(value, int) else 0
 
     def _engine_available(self, engine_id: str) -> bool:
         engine = self._engines.get(engine_id)
@@ -726,6 +738,7 @@ def build_default_tts_router(
     edge_tts_enabled: bool = False,
     remote_tts_enabled: bool = False,
     omnivoice_acknowledged: bool = False,
+    omnivoice_num_step: int = 0,
     remote_tts_base_url: str = "",
     remote_tts_model: str = "",
     remote_tts_voice_map: dict[str, str] | None = None,
@@ -764,6 +777,7 @@ def build_default_tts_router(
             cache=cache,
             models_dir=models_dir,
             restricted_acknowledged=omnivoice_acknowledged,
+            num_step_override=omnivoice_num_step,
         ),
         "kokoro": KokoroEngine(models_dir=models_dir),
         "piper": PiperEngine(models_dir=models_dir),

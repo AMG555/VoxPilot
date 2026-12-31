@@ -20,8 +20,13 @@ LATENCY_DISCLAIMER = (
     "companion, not a low-latency real-time product: local cloned speech can take "
     "seconds to tens of seconds per sentence, and models can take a minute or more "
     "to load cold. Ranges are derived from limited measurements on a 4 GB GTX 1650 "
-    "host and scaled roughly for this hardware; reply length, language, LLM provider, "
-    "network conditions, and background load can change results substantially."
+    "host and scaled roughly for this hardware. Faster paths are CPU-streaming or "
+    "Edge preset voices, and an opt-in lower OmniVoice step count trades possible "
+    "quality loss for speed. Higher-end CUDA GPUs (8 GB+, especially 12-16 GB+ "
+    "tensor-core cards) are expected to be substantially faster but have not been "
+    "benchmarked here, so their ranges stay wide and unverified. Reply length, "
+    "language, LLM provider, network conditions, and background load can change "
+    "results substantially."
 )
 
 TIER_LABELS: dict[HardwareTier, str] = {
@@ -95,12 +100,20 @@ class HardwareProfile(BaseModel):
 
 
 def _scale_range(
-    min_ms: int, max_ms: int, factor: float, step: int = 100
+    min_ms: int,
+    max_ms: int,
+    factor: float,
+    step: int = 100,
+    *,
+    max_factor: float | None = None,
 ) -> LatencyRange:
     def _round(value: float) -> int:
         return max(step, int(round(value / step) * step))
 
-    return LatencyRange(min_ms=_round(min_ms * factor), max_ms=_round(max_ms * factor))
+    upper_factor = factor if max_factor is None else max(factor, max_factor)
+    low = _round(min_ms * factor)
+    high = _round(max_ms * upper_factor)
+    return LatencyRange(min_ms=low, max_ms=max(high, low))
 
 
 # Warm OmniVoice clone reference on the calibrated host (GTX 1650, 4 GB VRAM,
@@ -146,16 +159,60 @@ def estimate_latency(
     returned notes always state the reference and caveats.
     """
     cpu_has_simd = bool(simd.get("avx2") or simd.get("neon"))
+    clone_factor_min = 1.0
+    clone_factor_max = 1.0
+    clone_basis: LatencyBasis = "measured_reference"
+    clone_reference = (
+        "OmniVoice clone (24 steps, fp32 fast decoder) measured on "
+        "GTX 1650 4 GB; this host matches that hardware class"
+    )
+    clone_source_extra = (
+        " Opt-in fewer OmniVoice steps in Settings > Speech & Language reduce "
+        "synthesis time roughly in proportion to the step count (possible quality loss)."
+    )
 
-    if cuda_available and vram_mb >= 8192:
-        clone_factor = 0.6
-        clone_basis: LatencyBasis = "hardware_scaled"
+    if cuda_available and vram_mb >= 16384:
+        clone_factor_min, clone_factor_max = 0.3, 0.5
+        clone_basis = "hardware_scaled"
         clone_reference = (
-            "OmniVoice clone (24 steps, fp32) scaled from GTX 1650 4 GB "
-            "reference for 8 GB+ CUDA"
+            "OmniVoice clone (24 steps) scaled widely from GTX 1650 4 GB "
+            "reference for 16 GB+ CUDA (unmeasured)"
+        )
+        clone_source_extra = (
+            " 16 GB+ CUDA is an unmeasured VRAM capacity class, not a compute "
+            "benchmark: range is intentionally wide. High-end tensor-core GPUs "
+            "may be much faster than this range, while lower-tier 16 GB cards "
+            "may be slower; VRAM size alone does not determine speed. Opt-in "
+            "fewer OmniVoice steps can trade possible quality loss for speed."
+        )
+    elif cuda_available and vram_mb >= 12288:
+        clone_factor_min, clone_factor_max = 0.4, 0.6
+        clone_basis = "hardware_scaled"
+        clone_reference = (
+            "OmniVoice clone (24 steps) scaled from GTX 1650 4 GB reference "
+            "for 12-16 GB CUDA (unmeasured)"
+        )
+        clone_source_extra = (
+            " 12-16 GB CUDA is an unmeasured VRAM capacity class, not a compute "
+            "benchmark: range is wide. High-end tensor-core GPUs in this class "
+            "may be substantially faster, while lower-tier cards may be slower. "
+            "Opt-in fewer OmniVoice steps can trade possible quality loss for speed."
+        )
+    elif cuda_available and vram_mb >= 8192:
+        clone_factor_min = clone_factor_max = 0.6
+        clone_basis = "hardware_scaled"
+        clone_reference = (
+            "OmniVoice clone (24 steps) scaled from GTX 1650 4 GB reference "
+            "for 8-12 GB CUDA (unmeasured)"
+        )
+        clone_source_extra = (
+            " 8 GB+ CUDA is scaled, not measured: 12-16 GB+ high-end cards may "
+            "be substantially faster than this conservative range, depending on "
+            "GPU compute. Opt-in fewer OmniVoice steps can trade possible quality "
+            "loss for speed."
         )
     elif cuda_available and vram_mb >= 4096:
-        clone_factor = 1.0 if vram_mb < 6144 else 0.8
+        clone_factor_min = clone_factor_max = 1.0 if vram_mb < 6144 else 0.8
         clone_basis = "measured_reference" if vram_mb < 6144 else "hardware_scaled"
         if clone_basis == "measured_reference":
             clone_reference = (
@@ -168,14 +225,14 @@ def estimate_latency(
                 "6-8 GB CUDA"
             )
     elif cuda_available:
-        clone_factor = 1.6
+        clone_factor_min = clone_factor_max = 1.6
         clone_basis = "hardware_scaled"
         clone_reference = (
             "OmniVoice clone scaled up from GTX 1650 4 GB reference for "
             "sub-4 GB CUDA (may be unsupported)"
         )
     elif mps_available:
-        clone_factor = 0.85 if ram_mb >= 16384 else 1.1
+        clone_factor_min = clone_factor_max = 0.85 if ram_mb >= 16384 else 1.1
         clone_basis = "hardware_scaled"
         clone_reference = (
             "OmniVoice clone scaled from GTX 1650 4 GB reference for Apple "
@@ -277,24 +334,40 @@ def estimate_latency(
     estimates = [
         LatencyEstimate(
             id="local_clone_gpu",
-            label="Local cloned voice (GPU, OmniVoice reference)",
+            label=(
+                "Local cloned voice (GPU, OmniVoice reference)"
+                if clone_basis == "measured_reference"
+                else "Local cloned voice (GPU, OmniVoice hardware-scaled estimate)"
+            ),
             engine_reference=clone_reference,
             basis=gpu_basis,
             reply_assumption=(
-                "Voice turn: ~3 s reply (measured 2.98 s, 2 chunks). Text turn: "
-                "two-sentence 11-13 s reply (2 chunks). Non-streaming: first audio "
-                "arrives only after the first sentence finishes synthesizing."
+                "Voice turn: ~3 s reply (2.98 s measured on the 4 GB GTX 1650 "
+                "reference, 2 chunks). Text turn: two-sentence 11-13 s reply "
+                "(2 chunks). Non-streaming: first audio arrives only after the "
+                "first sentence finishes synthesizing."
             ),
-            voice_turn_first_audio_ms=_scale_range(*_OMNI_VOICE_FIRST, clone_factor),
-            voice_turn_complete_ms=_scale_range(*_OMNI_VOICE_COMPLETE, clone_factor),
-            text_turn_first_audio_ms=_scale_range(*_OMNI_TEXT_FIRST, clone_factor),
-            text_turn_complete_ms=_scale_range(*_OMNI_TEXT_COMPLETE, clone_factor),
-            cold_start_add_ms=_scale_range(*_OMNI_COLD_ADD, clone_factor),
+            voice_turn_first_audio_ms=_scale_range(
+                *_OMNI_VOICE_FIRST, clone_factor_min, max_factor=clone_factor_max
+            ),
+            voice_turn_complete_ms=_scale_range(
+                *_OMNI_VOICE_COMPLETE, clone_factor_min, max_factor=clone_factor_max
+            ),
+            text_turn_first_audio_ms=_scale_range(
+                *_OMNI_TEXT_FIRST, clone_factor_min, max_factor=clone_factor_max
+            ),
+            text_turn_complete_ms=_scale_range(
+                *_OMNI_TEXT_COMPLETE, clone_factor_min, max_factor=clone_factor_max
+            ),
+            cold_start_add_ms=_scale_range(
+                *_OMNI_COLD_ADD, clone_factor_min, max_factor=clone_factor_max
+            ),
             source_note=(
                 "Reference: GTX 1650 4 GB measured 16.4 s first audio / 32.2 s "
                 "complete for a 3 s reply, 27-31 s first audio / 51.5-56.6 s "
                 "complete for 11-13 s replies, and ~67-100 s cold lazy import + "
                 "weight load. Chat UI 'Speaking' status fires before audio exists."
+                + clone_source_extra
             ),
         )
     ]

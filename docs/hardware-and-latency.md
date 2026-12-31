@@ -2,9 +2,9 @@
 
 VoxPilot is an **experimental** self-hosted voice companion. It is **not** a low-latency, real-time product:
 
-> Experimental estimates, not guarantees. Local cloned speech can take **seconds to tens of seconds per sentence**, and models can take **a minute or more to load cold**. Ranges are derived from limited measurements on a 4 GB GTX 1650 host and scaled roughly for this hardware; reply length, language, LLM provider, network conditions, and background load can change results substantially.
+> Experimental estimates, not guarantees. VoxPilot is an experimental voice companion, not a low-latency real-time product: local cloned speech can take **seconds to tens of seconds per sentence**, and models can take **a minute or more to load cold**. Ranges are derived from limited measurements on a 4 GB GTX 1650 host and scaled roughly for this hardware. Faster paths are CPU-streaming or Edge preset voices, and an opt-in lower OmniVoice step count trades possible quality loss for speed. Higher-end CUDA GPUs (8 GB+, especially 12-16 GB+ tensor-core cards) are expected to be substantially faster but have not been benchmarked here, so their ranges stay wide and unverified. Reply length, language, LLM provider, network conditions, and background load can change results substantially.
 
-This page explains the hardware tiers, the engines, the measured reference numbers, and how **Settings → Engines** derives the latency panel shown in the UI.
+This page explains the hardware tiers, the engines, the measured reference numbers, how to choose a realistic path for your hardware, and how **Settings → Engines** derives the latency panel shown in the UI.
 
 ---
 
@@ -29,7 +29,30 @@ Notes:
 
 ---
 
-## 2. Measured reference numbers
+## 2. Choosing a path and what to expect
+
+There is no setting that makes a 4 GB GPU run OmniVoice in real time. Pick the path that matches what you need:
+
+| Path | Best for | Honest expectation |
+| --- | --- | --- |
+| **CPU streaming preset/clone** (Pocket TTS Multilingual; lighter Kokoro/Piper presets) | Quick short exchanges and supported languages where the preset/voice quality is acceptable | ~2–5 s for a short turn warm, but **not your imported clone** unless using Pocket cloning, and Pocket's Malayalam quality is weak. |
+| **Edge TTS preset** (optional, network) | Quick replies when sending text to the remote Edge service is acceptable | ~2–6 s typical in measured runs; network-dependent with observed stalls up to ~15 s; **never clones**. |
+| **Local clone on 4 GB GTX 1650** | Experimental narration, thoughtful/asynchronous replies, testing a `.voxpersona` voice | ~16 s first audio / ~32 s complete for a ~3 s reply; ~51–57 s complete for an 11–13 s typed reply; ~67–100 s cold. |
+| **Local clone on 6–8 GB CUDA GPU (estimated)** | Same, with some headroom | Scaled ~12–15 s / ~23–29 s first/complete for ~3 s; unmeasured VRAM-class estimate. |
+| **Local clone on 8–12 GB CUDA GPU (estimated)** | Faster local clone on common mid/high cards | Scaled ~9–11.4 s / ~17.4–21.6 s for ~3 s; unmeasured. High-end cards in this class may be faster. |
+| **Local clone on 12–16 GB CUDA GPU (estimated)** | Likely much faster local clone | Wide scaled band ~6–11.4 s / ~11.6–21.6 s for ~3 s; unmeasured. |
+| **Local clone on 16 GB+ CUDA GPU (estimated)** | Expected substantially faster local cloning | Wide scaled band ~4.5–9.5 s / ~8.7–18 s for ~3 s; ~7.5–16.5 s / ~14.4–29.5 s for 11–13 s; ~18–50 s cold. **Not benchmarked here.** Fast tensor-core cards may be much faster than this band; lower-tier 16 GB cards may be slower. |
+
+**How to use it with honest expectations:**
+
+- Start with **short replies** and one of the faster non-clone paths if you want back-and-forth chat. Use local cloned voices for narration, drafting, or asynchronous messages where 10–60 s is acceptable.
+- **Check your own hardware.** Open **Settings → Engines** for the experimental latency band and **Settings → Diagnostics** for actual last-turn timing. On a high-end GPU, measure warm turns twice (first includes cold load).
+- **Opt into faster OmniVoice synthesis if you accept quality risk.** **Settings → Speech & Language → OmniVoice Clone Speed** sets a global OmniVoice denoising-step override: `0` keeps each voice bundle's default (the verification bundle uses 24; fallback 16) and `4–64` overrides it. Lower values reduce warm synthesis time roughly in proportion to the steps — a single-prompt warm probe on the 4 GB GTX 1650 measured ~10.2 s at 24 steps vs ~4.3 s at 12 steps for a 55-character English sentence (direct synthesis; LLM/VAD/playback excluded) — but may degrade voice similarity, prosody, or stability. **This tradeoff has not been listener-validated.** The same setting can be seeded with `OMNIVOICE_NUM_STEP` in `.env`; changes made in the UI are stored in SQLite and take precedence.
+- **Powerful GPUs:** VoxPilot's estimator does not claim measured numbers for them. It uses rough, wide VRAM-class bands and explicitly labels them `hardware_scaled`/unmeasured. High-end CUDA cards are expected to be much faster than the 4 GB reference, and a strong tensor-core card may even beat the displayed low end, but no high-end GPU benchmark or real-time guarantee exists in this repository. Even fast GPUs still wait for a whole sentence because OmniVoice is non-streaming.
+
+---
+
+## 3. Measured reference numbers
 
 All numbers below are from local verification runs in this repository (reports are written under gitignored `verify/`, not shipped). They are **reference points**, not promises, and they exclude browser audio-device output latency.
 
@@ -96,7 +119,7 @@ Edge TTS is disabled by default and requires explicit consent; text leaves the h
 
 ---
 
-## 3. Engine catalog
+## 4. Engine catalog
 
 All 12 catalog engines are opt-in for weights; VoxPilot never downloads weights automatically. Sizes are catalog weight totals; Python package sizes are separate. **Settings → Engines** shows live status, licenses, languages, size, and install actions.
 
@@ -131,7 +154,7 @@ Installing weights is always user-triggered from **Settings → Engines**: hardw
 
 ---
 
-## 4. How the latency estimator works
+## 5. How the latency estimator works
 
 `GET /api/system/hardware` (auth required unless token is empty) and **Settings → Engines** include:
 
@@ -182,13 +205,27 @@ Measured anchors (GTX 1650 4 GB OmniVoice reference; 12-core AVX2 CPU Pocket ref
 
 Scaling factors:
 
-- **CUDA clone:** ≥ 8 GB VRAM → `0.6` (`hardware_scaled`); 6–8 GB → `0.8` (`hardware_scaled`); 4–6 GB → `1.0` (`measured_reference` — matches the calibrated class); < 4 GB → `1.6` (`hardware_scaled`, may be unsupported).
+- **CUDA clone:** 16 GB+ VRAM → wide `0.3–0.5` band (`hardware_scaled`, unmeasured); 12–16 GB → wide `0.4–0.6` band (`hardware_scaled`, unmeasured); 8–12 GB → `0.6` (`hardware_scaled`, unmeasured); 6–8 GB → `0.8` (`hardware_scaled`); 4–6 GB → `1.0` (`measured_reference` — matches the calibrated class); < 4 GB → `1.6` (`hardware_scaled`, may be unsupported). The lower end of a wide band scales the range's minimum, the upper end scales its maximum, so wider bands show honest uncertainty. **VRAM capacity is not a compute benchmark:** a fast card and a slow card with the same VRAM can differ substantially, and tensor-core architecture is not detected by the probe.
 - **Apple MPS clone:** RAM ≥ 16 GB → `0.85`; otherwise `1.1` (`hardware_scaled`, not directly measured).
 - **CPU preset/clone:** ≥ 8 cores with AVX2/NEON → `1.0` (`measured_reference`); ≥ 4 cores → `1.2`; otherwise `1.6`. CPU-only clone uses the same CPU factor.
 - Ranges are rounded to the nearest **100 ms** (minimum 100 ms). `basis` is one of:
   - `measured_reference` — host matches the calibrated class.
-  - `hardware_scaled` — scaled roughly from a different reference class.
+  - `hardware_scaled` — rough estimate scaled from a different reference class, often unmeasured VRAM class.
   - `network_dependent` — remote Edge TTS; provider and network dominate.
+
+`local_clone_gpu` uses the measured label only for the calibrated 4–6 GB class; all other CUDA estimates are labeled "hardware-scaled estimate" in the UI and include an unmeasured VRAM-class note in `source_note`. High-VRAM bands are intentionally wide — they are not claims that a specific GPU model was tested.
+
+### Scaled CUDA estimate bands (derived from the 4 GB anchor)
+
+| CUDA VRAM class | Scaling | ~3 s reply: first / complete | 11–13 s reply: first / complete | Cold-load add-on | Status |
+| --- | --- | --- | --- | --- | --- |
+| 4–6 GB | 1.0 | 15–19 s / 29–36 s | 25–33 s / 48–59 s | 60–100 s | **Measured reference** (GTX 1650 4 GB) |
+| 6–8 GB | 0.8 | 12–15.2 s / 23.2–28.8 s | 20–26.4 s / 38.4–47.2 s | 48–80 s | Hardware-scaled, unmeasured |
+| 8–12 GB | 0.6 | 9–11.4 s / 17.4–21.6 s | 15–19.8 s / 28.8–35.4 s | 36–60 s | Hardware-scaled, unmeasured |
+| 12–16 GB | 0.4–0.6 | 6–11.4 s / 11.6–21.6 s | 10–19.8 s / 19.2–35.4 s | 24–60 s | Hardware-scaled wide band, unmeasured |
+| 16 GB+ | 0.3–0.5 | 4.5–9.5 s / 8.7–18 s | 7.5–16.5 s / 14.4–29.5 s | 18–50 s | Hardware-scaled wide band, unmeasured |
+
+Fast tensor-core cards may be substantially faster than the wide bands; lower-tier cards in a higher-VRAM class may be slower. Lowering OmniVoice steps with the opt-in speed control reduces synthesis time further at possible quality cost (not reflected in these baseline bands).
 
 ### How to read the labels
 
@@ -202,16 +239,16 @@ The same panel is available for any detected hardware, so it is the fastest way 
 
 ---
 
-## 5. What affects latency (and what does not help)
+## 6. What affects latency (and what does not help)
 
 Biggest factors, in order of observed impact:
 
-1. **Cloning engine and streaming mode.** Non-streaming OmniVoice waits for whole sentences; CPU streaming Pocket TTS delivers chunks in fractions of a second but trades quality in some languages.
-2. **GPU VRAM and model size.** 4 GB cards must offload the OmniVoice tokenizer to CPU and use a fast decoder; larger GPUs scale better (the estimator assumes ~40% faster at 8 GB+, conservatively).
+1. **Cloning engine and streaming mode.** Non-streaming OmniVoice waits for whole sentences; CPU streaming Pocket TTS delivers a first 80 ms chunk in fractions of a second in direct synthesis (~2–3 s warm first audio for a short turn including orchestration) but trades quality in some languages.
+2. **GPU VRAM and model size.** 4 GB cards must offload the OmniVoice tokenizer to CPU and use a fast decoder; larger/faster GPUs are expected to scale better, but only the 4 GB class was measured. The estimator uses conservative VRAM-class bands (0.6 for 8–12 GB, 0.4–0.6 for 12–16 GB, 0.3–0.5 for 16 GB+) and labels them unmeasured.
 3. **Reply length.** Two-sentence 11–13 s replies took ~51–56 s complete vs ~32 s for a ~3 s reply on OmniVoice.
 4. **Cold model load.** First use can add ~67–100 s for OmniVoice on this host; prewarming starts on session start where the engine supports it, but the first request still pays the load.
 5. **LLM provider and network.** First token was ~1.7–3.2 s for the remote provider in these runs; local Ollama speed depends on your GPU/CPU and model quant.
-6. **Reference clip and language.** Reference duration/alignment and language/dialect mapping affect synthesis; a 15–20 s clean clip is a good default. No human evaluation of every language exists here.
+6. **Reference clip, language, and OmniVoice steps.** Reference duration/alignment and language/dialect mapping affect synthesis; a 15–20 s clean clip is a good default. No human evaluation of every language exists here. The opt-in OmniVoice step override can reduce synthesis time at possible quality/similarity cost; default `0` preserves each bundle's quality setting.
 7. **VAD, transport, playback.** Smaller factors: `VAD_SILENCE_MS=320` end-of-turn, a single binary WebSocket, `latencyHint: 'interactive'` playback scheduling (+5 ms). Browser/audio-device latency is outside these numbers.
 
 What was considered and skipped or deferred:
@@ -225,7 +262,7 @@ Honest bottom line: **short CPU streaming or remote preset voices can feel usabl
 
 ---
 
-## 6. Checking your own hardware
+## 7. Checking your own hardware
 
 1. Start VoxPilot and open **Settings → Engines** to see the detected tier, statuses, and the **Latency estimate (experimental)** panel.
 2. After a turn, open **Settings → Diagnostics** for the last-turn latency waterfall (`STT → Search → LLM TTFT → TTS TTFA`), session audio seconds, and estimated cost.
@@ -240,11 +277,13 @@ curl -sS http://127.0.0.1:8000/api/system/hardware \
 
 4. For a real latency check on your machine, run a cloned-voice turn twice — the first includes cold load, the second is warm — and compare the time to first audio with `Settings → Diagnostics`.
 
-## 7. Verification gaps
+## 8. Verification gaps
 
 - The verification host had **no physical microphone or audio output**; browser voice E2E used a fake test microphone and mock STT. Real microphone capture, real Faster-Whisper inference, real remote STT rescue latency, and audio-device playback latency were not measured end-to-end here.
 - Human listener checks of cloned voice similarity/accents were not possible in this environment; evidence is acoustic proxies, routing, WAV validity, and non-silence checks.
-- Only one hardware class (12-core AVX2 CPU + 4 GB GTX 1650) was calibrated directly. Other tiers are estimated by documented scaling factors.
+- Only one hardware class (12-core AVX2 CPU + 4 GB GTX 1650) was calibrated directly. Other tiers — including 8 GB+ CUDA GPUs — are estimated by documented scaling factors and remain unmeasured.
+- No high-end GPU was available to benchmark; the "powerful GPU is much faster" expectation is explicitly a wide, unverified scaled band, not a measured claim.
+- The opt-in lower OmniVoice step override was measured for speed in a single-prompt probe but not evaluated by human listeners for voice similarity/quality.
 - No macOS/Linux hardware was available to run timing measurements or installers.
 
 ## See also

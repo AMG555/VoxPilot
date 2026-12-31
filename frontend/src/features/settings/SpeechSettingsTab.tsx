@@ -1,4 +1,4 @@
-import { Languages, Radio, ShieldAlert, Volume2 } from 'lucide-react';
+import { Languages, Radio, ShieldAlert, Timer, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   useGetEnginesQuery,
@@ -41,6 +41,7 @@ export function SpeechSettingsTab() {
     'language_fallback',
   );
   const [preferredEngine, setPreferredEngine] = useState('auto');
+  const [omniSteps, setOmniSteps] = useState('0');
 
   const [sttEnabled, setSttEnabled] = useState(false);
   const [sttBaseUrl, setSttBaseUrl] = useState('');
@@ -62,6 +63,7 @@ export function SpeechSettingsTab() {
     setLanguageDirective(settings.language_directive);
     setFallbackMode(settings.voice_fallback_mode);
     setPreferredEngine(settings.tts_preferred_engine);
+    setOmniSteps(String(settings.omnivoice_num_step));
     setSttEnabled(settings.remote_stt.enabled);
     setSttBaseUrl(settings.remote_stt.base_url);
     setSttModel(settings.remote_stt.model);
@@ -104,6 +106,26 @@ export function SpeechSettingsTab() {
           tts_preferred_engine: preferredEngine || 'auto',
         }).unwrap(),
       'Language & routing settings saved.',
+    );
+  };
+
+  const saveOmniSpeed = () => {
+    const raw = omniSteps.trim();
+    const steps = Number(raw);
+    if (
+      raw === '' ||
+      !Number.isInteger(steps) ||
+      (steps !== 0 && (steps < 4 || steps > 64))
+    ) {
+      setError(
+        'OmniVoice steps must be 0 (bundle default) or an integer from 4 to 64.',
+      );
+      setStatus(null);
+      return;
+    }
+    void run(
+      () => updateSettings({ omnivoice_num_step: steps }).unwrap(),
+      'OmniVoice speed setting saved.',
     );
   };
 
@@ -227,6 +249,61 @@ export function SpeechSettingsTab() {
         >
           Save routing settings
         </button>
+      </section>
+
+      <section
+        data-testid="omnivoice-speed-settings"
+        className="vp-elevated rounded-xl border p-3.5 space-y-3"
+      >
+        <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--vp-muted)]">
+          <Timer className="h-3.5 w-3.5 text-amber-400" />
+          OmniVoice Clone Speed (Optional)
+        </h3>
+        <div className="grid gap-2.5 sm:grid-cols-2 sm:items-end">
+          <label className="text-xs">
+            <span className="text-[var(--vp-muted)]">
+              Denoising steps (0 = bundle default, 4–64 override)
+            </span>
+            <input
+              type="number"
+              min="0"
+              max="64"
+              step="1"
+              aria-label="OmniVoice denoising steps"
+              value={omniSteps}
+              onChange={(e) => setOmniSteps(e.target.value)}
+              className="vp-surface mt-1 w-full rounded-lg border px-2 py-1.5 text-xs outline-none focus:border-sky-400/60"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={saveOmniSpeed}
+            disabled={saving}
+            className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-300 disabled:opacity-50 cursor-pointer"
+          >
+            Save OmniVoice speed
+          </button>
+        </div>
+        <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200">
+          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Quality/speed tradeoff, not real-time synthesis. Default (0) leaves every
+            imported voice bundle unchanged (the verification bundle uses 24 steps;
+            fallback 16). Lower values cut warm synthesis time roughly in proportion,
+            but may degrade voice similarity, prosody, or stability and have not been
+            listener-validated. Overrides all OmniVoice voices until reset to 0.
+          </span>
+        </div>
+        <p className="text-[11px] text-[var(--vp-muted)]">
+          Warm direct-synthesis probe on the 4 GB GTX 1650 reference host, one
+          55-character English sentence: ~10.2 s at 24 steps vs ~4.3 s at 12 steps
+          (LLM, VAD, and playback excluded).{' '}
+          <span>
+            {settings.omnivoice_num_step === 0
+              ? 'Current status: bundle default.'
+              : `Current status: ${settings.omnivoice_num_step} steps override.`}
+          </span>
+        </p>
       </section>
 
       <section className="vp-elevated rounded-xl border p-3.5 space-y-2.5">

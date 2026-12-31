@@ -77,13 +77,13 @@ These are existing implementations verified in this repo; numbers are measured o
 
 - **Fast decoder** (`omnivoice_fast.py`): single-sequence decode with **CUDA graph** capture for the unconditioned guidance forward, cached by token length (up to 3 graphs), with fallback to stock decode on any runtime error.
 - **Throughput-probed dtype** (`_pick_cuda_dtype`): probes fp16/bf16/fp32 with a 2048×2048 matmul; **fp32** was selected on the GTX 1650 (measured ~14% faster than bf16 there), while larger GPUs can choose fp16/bf16.
-- **`num_step=24`** fast-decode schedule.
+- **Bundle-default `num_step`** (`24` for the verification bundle, fallback `16`) with an opt-in **Settings → Speech & Language → OmniVoice Clone Speed** override (`0` keeps the bundle default; `4–64` overrides all OmniVoice voices). Lower steps reduce warm synthesis time roughly proportionally: a single-prompt warm direct-synthesis probe on the reference GTX 1650 measured **~10.2 s at 24 steps vs ~4.3 s at 12 steps** for a 55-character English sentence (LLM/VAD/playback excluded). The tradeoff is **not listener-validated** and may reduce similarity/prosody/stability; default `0` leaves imported voice quality untouched. Seeded by `OMNIVOICE_NUM_STEP`; UI changes persist in SQLite.
 - **Audio tokenizer offload to CPU** on 4 GB VRAM cards so weights fit in VRAM; automatic offload fallback when `device_map="auto"` is needed.
 - **Session prewarm**: OmniVoice and other prewarm-capable engines start loading on WebSocket session start, config changes, and turn start — reducing (not eliminating) cold waits within a session.
 - **Per-engine synthesis lock**: serializes local engine calls so concurrent WebSocket and HTTP (Speech Studio) requests do not race weights or exhaust VRAM.
 - **Prompt conditioning** (`prompt_conditioning.py`): derived at prompt-build time without mutating the stored `.voxpersona` bundle or reference WAV. When a reference clip is longer than OmniVoice's 3–10 s recommendation, VoxPilot selects a sentence-aligned slice scored against the full reference's median F0/spectral centroid. This keeps decode prompts shorter without requiring profile edits.
 
-Honest note: these changes reduce warm OmniVoice latency to ~16.4 s first audio / ~32.2 s complete for a ~3 s voice reply on the 4 GB GTX 1650. That is still **experimental, non-real-time** performance; a larger GPU or a streaming engine is required for faster turn-taking.
+Honest note: these changes reduce warm OmniVoice latency to ~16.4 s first audio / ~32.2 s complete for a ~3 s voice reply on the 4 GB GTX 1650. That is still **experimental, non-real-time** performance. Higher-end CUDA GPUs (8 GB+, especially 12–16 GB+ tensor-core cards) are expected to be substantially faster — the estimator shows wide, unmeasured VRAM-class bands — but no high-end GPU was benchmarked here, and even a fast GPU still waits per sentence because OmniVoice is non-streaming. A streaming engine or short CPU/Edge preset voice is the practical path for quicker non-clone interaction; the opt-in OmniVoice step override is the main quality/speed lever for local cloning.
 
 ### Pocket TTS Multilingual (CPU streaming)
 
@@ -156,7 +156,8 @@ npm run build
 
 For latency on your own machine:
 
-- Open **Settings → Engines** for the **Latency estimate (experimental)** panel and **Settings → Diagnostics** for the last-turn waterfall.
+- **Choose a faster path or opt into speed/quality tradeoff.** CPU-streaming Pocket TTS Multilingual reaches first audio in roughly 2–3 s warm for a short turn (direct engine first chunk can arrive sooner) but is not your OmniVoice clone and has weak Malayalam quality; an explicitly enabled Edge preset is network-dependent, never clones, and can take a few seconds. For OmniVoice itself, **Settings → Speech & Language → OmniVoice Clone Speed** can lower denoising steps (e.g. 12–16 instead of the bundle's 24): warm synthesis gets roughly proportionally faster, but similarity, prosody, or stability may degrade and this has not been listener-validated. Default `0` preserves the bundle setting. A high-end CUDA GPU is expected to be much faster, but that is an unmeasured scaled estimate in this repo, not a real-time promise.
+- **Check your own hardware and timings.** Open **Settings → Engines** for the **Latency estimate (experimental)** panel and **Settings → Diagnostics** for the last-turn waterfall.
 - Run the same cloned-voice prompt twice: the first includes cold load, the second is warm. Compare `Settings → Diagnostics` TTS TTFA / total timing and audio duration.
 - Measure short replies separately from long two-sentence replies; non-streaming engines wait for the first sentence before any audio exists.
 

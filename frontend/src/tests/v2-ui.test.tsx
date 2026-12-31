@@ -9,6 +9,7 @@ import { ModelPicker } from '../features/models/ModelPicker';
 import { EnginesTab } from '../features/settings/EnginesTab';
 import { ModelsTab } from '../features/settings/ModelsTab';
 import { SettingsModal } from '../features/settings/SettingsModal';
+import { SpeechSettingsTab } from '../features/settings/SpeechSettingsTab';
 import { VoiceOrbOverlay } from '../features/voiceCall/VoiceOrbOverlay';
 import { VoiceLibraryModal } from '../features/voices/VoiceLibraryModal';
 import type {
@@ -163,6 +164,7 @@ const settingsPayload: SettingsPayload = {
   voice_fallback_mode: 'language_fallback',
   tts_preferred_engine: 'auto',
   edge_tts_enabled: false,
+  omnivoice_num_step: 0,
   default_voice_id: 'kokoro-af_heart',
   remote_tts: {
     enabled: false,
@@ -602,6 +604,8 @@ describe('VoxPilot V2 UI', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Speech & Language' }));
     await screen.findByText('Language & Voice Routing');
     expect(screen.getByText(/cannot clone voices and text leaves this host/i)).toBeInTheDocument();
+    expect(screen.getByTestId('omnivoice-speed-settings')).toBeInTheDocument();
+    expect(screen.getByText(/Quality\/speed tradeoff, not real-time synthesis/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Engines' }));
     await screen.findByText(/Tier 3 Pro/);
@@ -610,6 +614,64 @@ describe('VoxPilot V2 UI', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Diagnostics' }));
     expect(screen.getByText('Last Turn Telemetry')).toBeInTheDocument();
     expect(screen.getByText(/No turns yet this session/i)).toBeInTheDocument();
+  });
+
+  it('validates and saves OmniVoice denoising step override', async () => {
+    let current: SettingsPayload = { ...settingsPayload, omnivoice_num_step: 0 };
+    const calls = installFetch(({ url, method, body }) => {
+      if (url.endsWith('/api/settings') && method === 'GET') {
+        return jsonResponse(current);
+      }
+      if (url.endsWith('/api/settings') && method === 'PATCH') {
+        const patch = body as { omnivoice_num_step?: number };
+        current = { ...current, ...patch };
+        return jsonResponse(current);
+      }
+      if (url.endsWith('/api/engines') && method === 'GET') {
+        return jsonResponse({
+          hardware_tier: hardwareProfile.tier,
+          tier_label: hardwareProfile.tier_label,
+          engines: [],
+        });
+      }
+      return jsonResponse({ detail: { code: 'NOT_FOUND', message: 'not found' } }, 404);
+    });
+
+    render(
+      <Provider store={makeStore()}>
+        <SpeechSettingsTab />
+      </Provider>,
+    );
+
+    const input = await screen.findByLabelText('OmniVoice denoising steps');
+    expect(input).toHaveValue(0);
+    expect(screen.getByText(/~10\.2 s at 24 steps vs ~4\.3 s at 12 steps/i)).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save OmniVoice speed' }));
+    expect(
+      await screen.findByText(
+        'OmniVoice steps must be 0 (bundle default) or an integer from 4 to 64.',
+      ),
+    ).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save OmniVoice speed' }));
+    expect(await screen.findByText('OmniVoice speed setting saved.')).toBeInTheDocument();
+    await waitFor(() => {
+      const patchCall = calls.find((c) => c.method === 'PATCH');
+      expect(patchCall?.body).toEqual({ omnivoice_num_step: 12 });
+    });
+    expect(await screen.findByText('Current status: 12 steps override.')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save OmniVoice speed' }));
+    await waitFor(() => {
+      const patches = calls.filter((c) => c.method === 'PATCH');
+      expect(patches.at(-1)?.body).toEqual({ omnivoice_num_step: 0 });
+    });
+    expect(await screen.findByText('Current status: bundle default.')).toBeInTheDocument();
   });
 
   it('engine installer requires restricted consent, polls progress, and cancels', async () => {

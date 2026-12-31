@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.auth import require_access_token
 from app.services.engine_catalog import get_engine_spec
 from app.services.language import normalize_language_directive
+from app.services.runtime_settings import normalize_omnivoice_num_step
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ class SettingsPatch(BaseModel):
     voice_fallback_mode: Literal["language_fallback", "strict"] | None = None
     tts_preferred_engine: str | None = None
     edge_tts_enabled: bool | None = None
+    omnivoice_num_step: int | None = None
     remote_tts: RemoteTTSIn | None = None
     remote_stt: RemoteSTTIn | None = None
     stt_remote_rescue: STTRemoteRescueIn | None = None
@@ -87,6 +89,7 @@ def _settings_payload(request: Request) -> dict[str, Any]:
         "voice_fallback_mode": runtime.voice_fallback_mode,
         "tts_preferred_engine": runtime.tts_preferred_engine,
         "edge_tts_enabled": runtime.edge_tts_enabled,
+        "omnivoice_num_step": runtime.omnivoice_num_step,
         "default_voice_id": runtime.default_voice_id,
         "remote_tts": {
             "enabled": runtime.remote_tts.enabled,
@@ -134,6 +137,7 @@ def _apply_router_config(request: Request) -> None:
             edge_tts_enabled=runtime.edge_tts_enabled,
             remote_tts_enabled=runtime.remote_tts_configured(),
             omnivoice_acknowledged=runtime.is_restricted_acknowledged("omnivoice"),
+            omnivoice_num_step=runtime.omnivoice_num_step,
         )
         remote_adapter = getattr(tts_router, "_engines", {}).get("openai-compatible-tts")
         if remote_adapter is not None and hasattr(remote_adapter, "configure"):
@@ -195,6 +199,22 @@ async def patch_settings(request: Request, body: SettingsPatch) -> dict[str, Any
     if "edge_tts_enabled" in data and data["edge_tts_enabled"] is not None:
         runtime.edge_tts_enabled = bool(data["edge_tts_enabled"])
         await runtime.set("edge_tts_enabled", runtime.edge_tts_enabled)
+
+    if "omnivoice_num_step" in data and data["omnivoice_num_step"] is not None:
+        normalized_steps = normalize_omnivoice_num_step(data["omnivoice_num_step"])
+        if normalized_steps is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={
+                    "code": "INVALID_OMNIVOICE_NUM_STEP",
+                    "message": (
+                        "omnivoice_num_step must be 0 (bundle default) or an "
+                        "integer from 4 to 64"
+                    ),
+                },
+            )
+        runtime.omnivoice_num_step = normalized_steps
+        await runtime.set("omnivoice_num_step", normalized_steps)
 
     if "remote_tts" in data and data["remote_tts"] is not None:
         incoming = data["remote_tts"]
